@@ -20,7 +20,8 @@ export type ScreenId =
   | 'estudos'
   | 'timetable'
   | 'financas'
-  | 'habitos';
+  | 'habitos'
+  | 'notas';
 
 export interface UserProfile {
   id?: string;

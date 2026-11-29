@@ -535,3 +535,36 @@ drop policy if exists "Usuário apaga suas próprias fotos" on storage.objects;
 create policy "Usuário apaga suas próprias fotos"
   on storage.objects for delete
   using (bucket_id in ('progress-photos', 'receipts') and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ── 7. Bloco de notas (uma linha por nota) ──────────────────────────────────
+create table if not exists notes (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null default '',
+  area text,
+  pinned boolean not null default false,
+  archived boolean not null default false,
+  kind text not null default 'note',
+  body text not null default '',
+  items jsonb not null default '[]'::jsonb,
+  mood smallint,
+  entry_date date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists notes_user_updated_idx on notes (user_id, updated_at desc);
+alter table notes enable row level security;
+
+drop policy if exists "Usuário vê suas próprias notas" on notes;
+create policy "Usuário vê suas próprias notas"
+  on notes for select using (auth.uid() = user_id);
+drop policy if exists "Usuário edita suas próprias notas" on notes;
+create policy "Usuário edita suas próprias notas"
+  on notes for update using (auth.uid() = user_id);
+drop policy if exists "Usuário cria suas próprias notas" on notes;
+create policy "Usuário cria suas próprias notas"
+  on notes for insert with check (auth.uid() = user_id);
+drop policy if exists "Usuário apaga suas próprias notas" on notes;
+create policy "Usuário apaga suas próprias notas"
+  on notes for delete using (auth.uid() = user_id);

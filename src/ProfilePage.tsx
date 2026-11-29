@@ -19,6 +19,7 @@ const EXPORT_TABLES = [
   { key: 'medidas_corporais', table: 'body_metrics', col: 'user_id' },
   { key: 'estudos', table: 'study_data', col: 'user_id' },
   { key: 'financas', table: 'finance_data', col: 'user_id' },
+  { key: 'notas', table: 'notes', col: 'user_id' },
 ] as const;
 
 const PHOTO_BUCKETS = ['progress-photos', 'receipts'] as const;

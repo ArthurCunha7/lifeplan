@@ -12,6 +12,7 @@ import { cfComputeGastoCategoria, cfGetDebitosTotal, cfGetTableTotal } from './f
 import { useTimetable, getNextClass } from './StudyAndSchedule';
 import { HOME_THEME } from './styles';
 import { Button } from './uiKit';
+import { loadNotesCache } from './notas/notesCloud';
 import { isScheduled, getHabitRecord, toLocalISODate } from './habitos/habitsStorage';
 import type { HabitsDatabase } from './habitos/habitsTypes';
 import type {
@@ -570,6 +571,13 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
   const [newTime, setNewTime] = useState('');
   const [planPreview, setPlanPreview] = useState<{ typeLabel: string; nextMeal: NextMealInfo | null } | null>(null);
   const [shoppingCount, setShoppingCount] = useState<number | null>(null);
+  // Resumo das notas (vem da cópia local; a tela de Notas atualiza pelo banco)
+  const notasInfo = useMemo(() => {
+    if (!userId) return { count: 0, last: '' };
+    const ativas = loadNotesCache(userId).filter(n => n.kind !== 'diary' && !n.archived);
+    const last = [...ativas].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    return { count: ativas.length, last: last ? (last.title.trim() || 'Sem título') : '' };
+  }, [userId]);
   const [saldoVisible, setSaldoVisible] = useState(() => !getPrivacy().hideValues);
 
   useEffect(() => {
@@ -872,6 +880,17 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
             <span style={{ fontSize: 14, lineHeight: '18px', color: 'var(--muted)' }}>{!shoppingCount ? 'Adicione itens pelo plano' : shoppingCount === 1 ? 'item pendente' : 'itens pendentes'}</span>
           </button>
         </section>
+
+        <button onClick={() => onNavigate('notas')} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 72, boxSizing: 'border-box', padding: '14px 16px', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }}>
+          <span style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="note" size={20} /></span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 16, lineHeight: '20px', fontWeight: 600, color: 'var(--text)' }}>Notas</span>
+            <span style={{ fontSize: 14, lineHeight: '18px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {notasInfo.count ? `${notasInfo.count} ${notasInfo.count === 1 ? 'nota' : 'notas'} · ${notasInfo.last}` : 'Anote ideias, listas e como foi o seu dia'}
+            </span>
+          </span>
+          <Icon name="chevron" size={18} style={{ color: 'var(--muted)' }} />
+        </button>
 
         <section style={{ ...card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

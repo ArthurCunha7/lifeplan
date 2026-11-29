@@ -12,6 +12,7 @@ import { ProfilePage } from './ProfilePage';
 import { MealPlanApp } from './MealPlanApp';
 import { StudyTab, FinanceTab, HabitsTab, TimetableScreen } from './StudyAndSchedule';
 import { HomeDashboard } from './HomeDashboard';
+import { NotasApp } from './notas/NotasApp';
 import type { ScreenId, UserProfile } from './types';
 
 // Reexporta helpers usados pelos testes unitários e consumidores externos
@@ -27,7 +28,7 @@ if (typeof document !== 'undefined' && !document.getElementById('lifeplan-theme'
 // Telas que fazem sentido "retomar" depois de um F5 — nunca restauramos para
 // estados transitórios como loading/login/register/profile.
 const RESUMABLE_SCREENS: readonly ScreenId[] = [
-  'home', 'nutrition', 'shopping', 'treinos', 'estudos', 'financas', 'habitos', 'timetable',
+  'home', 'nutrition', 'shopping', 'treinos', 'estudos', 'financas', 'habitos', 'notas', 'timetable',
 ];
 
 function isResumableScreen(s: string | null): s is ScreenId {
@@ -195,6 +196,7 @@ function AppInner() {
     else if (screen === 'estudos') screenContent = <StudyTab userId={userId} onOpenTimetable={() => setScreen('timetable')} />;
     else if (screen === 'financas') screenContent = <FinanceTab userId={userId} onOpenProfile={onOpenProfile} />;
     else if (screen === 'habitos') screenContent = <HabitsTab userId={userId} onHome={() => setScreen('home')} onLogout={onLogout} onOpenProfile={onOpenProfile} />;
+    else if (screen === 'notas') screenContent = <NotasApp userId={userId} onHome={() => setScreen('home')} onOpenProfile={onOpenProfile} />;
     else if (screen === 'reset-password') screenContent = <ResetPasswordPage onDone={() => setScreen('home')} />;
     else if (screen === 'register') screenContent = <RegisterPage onSwitch={() => setScreen('login')} onLogin={() => setScreen('home')} />;
     else screenContent = <LoginPage onSwitch={() => setScreen('register')} onLogin={() => setScreen('home')} />;

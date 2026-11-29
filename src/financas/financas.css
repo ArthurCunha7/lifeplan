@@ -1293,3 +1293,7 @@
 .lp-financas .pay-desc { flex: 1 1 140px; min-width: 0; font-weight: 600; }
 .lp-financas .pay-profile { flex: 1 1 140px; min-width: 0; min-height: 44px; }
 .lp-financas .pay-item input[type="date"] { min-height: 44px; flex: 0 1 160px; }
+
+/* ── Ações rápidas no topo da aba Faturas ─────────────────────────────── */
+.lp-financas .quick-add { display: flex; gap: 8px; margin-bottom: 16px; }
+.lp-financas .quick-add .btn { flex: 1; min-height: 44px; justify-content: center; gap: 6px; }

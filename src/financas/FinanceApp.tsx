@@ -341,7 +341,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
       name: '',
       parcelas: '1/1',
       value: 0,
-      profileIdx: activeProfiles[0]?.idx ?? 0,
+      profileIdx: null,
       category: null,
     };
 
@@ -363,7 +363,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
         if (f.id !== faturaId) return f;
         return {
           ...f,
-          rows: f.rows.map(r => (r.id === rowId ? { ...r, [field]: val } : r)),
+          rows: f.rows.map(r => (r.id === rowId ? { ...r, [field]: val, ...(field === 'profileIdx' ? { category: null } : {}) } : r)),
         };
       }),
     });
@@ -389,7 +389,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
       date: todayLocalISO(),
       desc: '',
       value: 0,
-      profileIdx: activeProfiles[0]?.idx ?? 0,
+      profileIdx: null,
       category: null,
     };
     persistState({
@@ -401,7 +401,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   const handleUpdatePixRow = (rowId: string, field: keyof PixRowItem, val: unknown) => {
     persistState({
       ...state,
-      pixRows: state.pixRows.map(r => (r.id === rowId ? { ...r, [field]: val } : r)),
+      pixRows: state.pixRows.map(r => (r.id === rowId ? { ...r, [field]: val, ...(field === 'profileIdx' ? { category: null } : {}) } : r)),
     });
   };
 
@@ -564,6 +564,16 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
         {/* ================= ABA 1: FATURAS & CARTÕES ================= */}
         {tab === 'faturas' && (
           <div>
+            {/* Ações rápidas no topo: já abrem o cartão para você ver o item novo */}
+            <div className="quick-add">
+              <button type="button" className="btn btn-primary" onClick={() => { setPixOpen(true); handleAddPixRow(); }}>
+                <FinanceIcon name="plus" size={18} /> Pix / Despesa
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => { setPayOpen(true); handleAddPayment(); }}>
+                <FinanceIcon name="plus" size={18} /> Pagamento
+              </button>
+            </div>
+
             {/* Lista de Faturas */}
             {sortFaturasByVencimento(state.faturas).map(fatura => {
               const totalFatura = fatura.rows.reduce((sum, r) => sum + (Number(r.value) || 0), 0);
@@ -671,6 +681,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                                 />
                               </td>
                               <td style={{ padding: '6px' }}>
+                                {(getProfileCategories(state, row.profileIdx) || []).length > 0 && (
                                 <select
                                   value={row.category || ''}
                                   onChange={e => handleUpdateFaturaRow(fatura.id, row.id, 'category', e.target.value || null)}
@@ -683,6 +694,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                                     </option>
                                   ))}
                                 </select>
+                                )}
                               </td>
                               <td style={{ padding: '6px' }}>
                                 <ProfileChips
@@ -817,6 +829,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                             />
                           </td>
                           <td style={{ padding: '6px' }}>
+                            {(getProfileCategories(state, row.profileIdx) || []).length > 0 && (
                             <select
                               value={row.category || ''}
                               onChange={e => handleUpdatePixRow(row.id, 'category', e.target.value || null)}
@@ -829,6 +842,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                                 </option>
                               ))}
                             </select>
+                            )}
                           </td>
                           <td style={{ padding: '6px' }}>
                             <ProfileChips
@@ -854,9 +868,6 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                 </div>
               )}
 
-              <button type="button" className="ghost small" style={{ marginTop: 12 }} onClick={handleAddPixRow}>
-                + Adicionar Pix
-              </button>
               </>)}
             </div>
 
@@ -938,11 +949,6 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                   <div className="bt-total">
                     <span>Total pago</span>
                     <strong className="pos">{fmtMoney(state.payments.reduce((sum, p) => sum + (Number(p.value) || 0), 0), masked)}</strong>
-                  </div>
-                  <div className="add-row-bar" style={{ padding: 12 }}>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={handleAddPayment}>
-                      <FinanceIcon name="plus" size={16} /> Adicionar pagamento
-                    </button>
                   </div>
                 </div>
               )}
