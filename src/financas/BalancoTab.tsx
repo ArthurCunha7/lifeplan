@@ -202,7 +202,6 @@ export function BalancoTab({ state, persist, masked, profiles }: BalancoTabProps
     });
 
   const renderFaturasMirror = () => {
-    const pixSum = state.pixRows.reduce((s, p) => s + num(p.value), 0);
     return (
       <>
         {state.faturas.filter(f => !f.family).length === 0 && <div className="saldo-sub-note">Nenhuma fatura cadastrada ainda na aba Faturas.</div>}
@@ -212,12 +211,6 @@ export function BalancoTab({ state, persist, masked, profiles }: BalancoTabProps
             <span className="val-cell negative">{money(f.rows.reduce((s, r) => s + num(r.value), 0))}</span>
           </div>
         ))}
-        {pixSum > 0 && (
-          <div className="saldo-sub-row balanco-pix-info">
-            <span className="bal-grow">Pix (fora deste total — já saiu da conta)</span>
-            <span className="val-cell">{money(pixSum)}</span>
-          </div>
-        )}
         <div className="saldo-sub-note">Edite valores, fechamento e vencimento direto na aba Faturas.</div>
       </>
     );

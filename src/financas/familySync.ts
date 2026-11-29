@@ -418,7 +418,7 @@ export function injectFamilyChargesIntoState(
           kind: 'periodo',
           who,
           closing: cl ? { id: cl.id, cutoff: cl.cutoff, label: cl.label } : null,
-          name: `${cl ? cl.label || 'Fechamento' : 'Em aberto'} · ${who}`,
+          name: cl ? `${cl.label || 'Fechamento'} · ${who}` : `Débitos de ${who}`,
           fechamento: '',
           vencimento: '',
           rows,

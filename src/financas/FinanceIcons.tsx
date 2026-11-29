@@ -53,7 +53,8 @@ export function getProfileColor(idx: number): string {
 }
 
 export function fmtRaw(v: number | string | null | undefined): string {
-  const n = parseFloat(String(v ?? 0)) || 0;
+  let n = Math.round((parseFloat(String(v ?? 0)) || 0) * 100) / 100;
+  if (n === 0) n = 0; // evita "-0,00" (zero negativo ou arredondamento de -0,001)
   return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
