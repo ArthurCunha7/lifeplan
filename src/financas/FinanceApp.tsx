@@ -45,7 +45,6 @@ import {
   ProfileChips,
   fmtMoney,
   formatDateBR,
-  todayLocalISO,
   catIconName,
 } from './FinanceIcons';
 import {
@@ -337,9 +336,9 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   const handleAddFaturaRow = (faturaId: string) => {
     const newRow: FaturaRowItem = {
       id: genId(),
-      date: todayLocalISO(),
+      date: '',
       name: '',
-      parcelas: '1/1',
+      parcelas: '',
       value: 0,
       profileIdx: null,
       category: null,
@@ -386,7 +385,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   const handleAddPixRow = () => {
     const newRow: PixRowItem = {
       id: genId(),
-      date: todayLocalISO(),
+      date: '',
       desc: '',
       value: 0,
       profileIdx: null,
@@ -564,16 +563,6 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
         {/* ================= ABA 1: FATURAS & CARTÕES ================= */}
         {tab === 'faturas' && (
           <div>
-            {/* Ações rápidas no topo: já abrem o cartão para você ver o item novo */}
-            <div className="quick-add">
-              <button type="button" className="btn btn-primary" onClick={() => { setPixOpen(true); handleAddPixRow(); }}>
-                <FinanceIcon name="plus" size={18} /> Pix / Despesa
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => { setPayOpen(true); handleAddPayment(); }}>
-                <FinanceIcon name="plus" size={18} /> Pagamento
-              </button>
-            </div>
-
             {/* Lista de Faturas */}
             {sortFaturasByVencimento(state.faturas).map(fatura => {
               const totalFatura = fatura.rows.reduce((sum, r) => sum + (Number(r.value) || 0), 0);
@@ -619,6 +608,10 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                     <input type="text" placeholder="Vencimento (ex: dia 12)" aria-label="Vencimento da fatura" value={fatura.vencimento || ''}
                       onChange={e => handleUpdateFaturaDate(fatura.id, 'vencimento', e.target.value)}
                       style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 5, padding: '3px 7px', fontSize: 12, color: 'var(--text)', width: 150 }} />
+                    <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 'auto', minHeight: 44 }}
+                      onClick={() => { setOpenFaturas(prev => ({ ...prev, [fatura.id]: true })); handleAddFaturaRow(fatura.id); }}>
+                      <FinanceIcon name="plus" size={16} /> Despesa
+                    </button>
                   </div>
                   )}
 
@@ -635,9 +628,9 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                         <thead>
                           <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                             <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
-                            <th style={{ padding: '8px 6px' }}>Descrição</th>
-                            <th style={{ padding: '8px 6px', width: 75 }}>Parcela</th>
-                            <th style={{ padding: '8px 6px', width: 115 }}>Valor</th>
+                            <th style={{ padding: '8px 6px', minWidth: 200 }}>Descrição</th>
+                            <th style={{ padding: '8px 6px', width: 64 }}>Parcela</th>
+                            <th style={{ padding: '8px 6px', width: 100 }}>Valor</th>
                             <th style={{ padding: '8px 6px', width: 140 }}>Categoria</th>
                             <th style={{ padding: '8px 6px', width: 180 }}>Perfil</th>
                             <th style={{ padding: '8px 6px', width: 40 }}></th>
@@ -677,6 +670,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                                   value={Number(row.value) || 0}
                                   onValueChange={v => handleUpdateFaturaRow(fatura.id, row.id, 'value', Number(v) || 0)}
                                   placeholder="0,00"
+                                  emptyWhenZero
                                   style={{ width: '100%', fontSize: '0.85rem' }}
                                 />
                               </td>
@@ -720,14 +714,6 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    className="ghost small"
-                    style={{ marginTop: 12 }}
-                    onClick={() => handleAddFaturaRow(fatura.id)}
-                  >
-                    + Adicionar Despesa
-                  </button>
                   </div>
                   )}
                 </div>
@@ -782,6 +768,13 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                 </div>
               </div>
 
+              {/* Botão dentro do card: já abre a lista para ver o item novo */}
+              <div className="card-add" style={{ marginTop: pixOpen ? 0 : 12, marginBottom: pixOpen ? 12 : 0 }}>
+                <button type="button" className="btn btn-primary" onClick={() => { setPixOpen(true); handleAddPixRow(); }}>
+                  <FinanceIcon name="plus" size={18} /> Pix / Despesa
+                </button>
+              </div>
+
               {pixOpen && (<>
               {state.pixRows.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
@@ -793,8 +786,8 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                         <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
-                        <th style={{ padding: '8px 6px' }}>Descrição</th>
-                        <th style={{ padding: '8px 6px', width: 115 }}>Valor</th>
+                        <th style={{ padding: '8px 6px', minWidth: 200 }}>Descrição</th>
+                        <th style={{ padding: '8px 6px', width: 100 }}>Valor</th>
                         <th style={{ padding: '8px 6px', width: 140 }}>Categoria</th>
                         <th style={{ padding: '8px 6px', width: 180 }}>Perfil</th>
                         <th style={{ padding: '8px 6px', width: 40 }}></th>
@@ -825,6 +818,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                               value={Number(row.value) || 0}
                               onValueChange={v => handleUpdatePixRow(row.id, 'value', Number(v) || 0)}
                               placeholder="0,00"
+                              emptyWhenZero
                               style={{ width: '100%', fontSize: '0.85rem' }}
                             />
                           </td>
@@ -897,6 +891,12 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                 <span className="pay-chev" aria-hidden="true"><FinanceIcon name="chevron" size={18} /></span>
               </button>
 
+              <div className="card-add card-add--flush">
+                <button type="button" className="btn btn-primary" onClick={() => { setPayOpen(true); handleAddPayment(); }}>
+                  <FinanceIcon name="plus" size={18} /> Pagamento
+                </button>
+              </div>
+
               {payOpen && (
                 <div id="pay-body">
                   {state.payments.length === 0 && <div className="empty">Nenhum pagamento registrado neste mês.</div>}
@@ -917,6 +917,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                             value={Number(pay.value) || 0}
                             onValueChange={v => handleUpdatePayment(pay.id, 'value', Number(v) || 0)}
                             placeholder="0,00"
+                            emptyWhenZero
                             minPx={100}
                             maxPx={170}
                             style={{ fontWeight: 700 }}

@@ -678,12 +678,25 @@ export function sortFaturasByVencimento<T extends { vencimento?: string }>(fatur
  * Itens ainda sem data (recém-criados) ficam no topo, para você preencher.
  * Só afeta a exibição: não altera a ordem salva.
  */
+/** Chave AAAA-MM-DD comparável: aceita ISO, DD/MM/AAAA e DD/MM (ano atual). Sem data válida: vazio. */
+export function dateSortKey(raw: string | null | undefined, now: Date = new Date()): string {
+  const t = String(raw ?? '').trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  let y: number, mo: number, d: number;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; }
+  else if ((m = t.match(/^(\d{1,2})\/(\d{1,2})$/))) { d = +m[1]; mo = +m[2]; y = now.getFullYear(); }
+  else return '';
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+  return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 export function sortByDateDesc<T extends { date?: string }>(items: T[]): T[] {
   return items
     .map((item, i) => ({ item, i }))
     .sort((a, b) => {
-      const da = a.item.date || '9999-99-99';
-      const db = b.item.date || '9999-99-99';
+      const da = dateSortKey(a.item.date) || '9999-99-99';
+      const db = dateSortKey(b.item.date) || '9999-99-99';
       if (da !== db) return da < db ? 1 : -1;
       return b.i - a.i;
     })
