@@ -14,6 +14,7 @@ import { StudyTab, FinanceTab, HabitsTab, TimetableScreen } from './StudyAndSche
 import { HomeDashboard } from './HomeDashboard';
 import { NotasApp } from './notas/NotasApp';
 import type { ScreenId, UserProfile } from './types';
+import { PROFILE_UPDATED_EVENT } from './profileSave';
 
 // Reexporta helpers usados pelos testes unitários e consumidores externos
 export { searchTACO, computeFoodMetrics } from './tacoDb';
@@ -40,6 +41,13 @@ function AppInner() {
   const [screen, setScreen] = useState<ScreenId>('loading');
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  // Perfil alterado fora da tela do Perfil (botão do resumo de peso): evita reabrir o Perfil com a cópia antiga
+  useEffect(() => {
+    const h = (e: Event) => setProfile((e as CustomEvent<UserProfile | undefined>).detail ?? null);
+    window.addEventListener(PROFILE_UPDATED_EVENT, h);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, h);
+  }, []);
   const userIdRef = useRef<string | null>(null);
   const screenRef = useRef<ScreenId>(screen);
   screenRef.current = screen;

@@ -2,7 +2,8 @@
 // Usado na Início (fim/início de mês) e na aba Corpo de Hábitos (qualquer mês, com navegação).
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '../ui';
-import { loadMonthInsight } from './weightData';
+import { atualizarPesoDoPerfil, loadMonthInsight } from './weightData';
+import { confirmDialog } from '../dialog';
 import {
   fmtDeltaKg, fmtDeltaPct, fmtKg, nomeDoMes,
   type PesoMensal, type PesoMensalOk, type PesoRegistro, type PontoPeso,
@@ -64,7 +65,39 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Corpo({ r, hidden }: { r: PesoMensalOk; hidden: boolean }) {
+function AtualizarPerfil({ userId, atualKg, hidden, onFeito }: { userId: string | null; atualKg: number; hidden: boolean; onFeito: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  const novo = Math.round(atualKg * 10) / 10;
+  async function clicar() {
+    if (!userId || busy) return;
+    const ok = await confirmDialog(
+      `Atualizar o peso do seu Perfil para ${fmtKg(novo)} e refazer a dieta? As metas de calorias e proteína serão recalculadas e o plano alimentar de 7 dias será refeito (edições manuais nas refeições serão substituídas). Seus treinos e registros de hábitos continuam como estão.`,
+      { confirmLabel: 'Atualizar e refazer', cancelLabel: 'Cancelar' }
+    );
+    if (!ok) return;
+    setBusy(true); setMsg(null);
+    try {
+      await atualizarPesoDoPerfil(userId, novo);
+      setMsg({ ok: true, texto: `Perfil atualizado para ${fmtKg(novo)} e dieta refeita.` });
+      onFeito();
+    } catch (e) {
+      const incompleto = e instanceof Error && e.message === 'PERFIL_INCOMPLETO';
+      setMsg({ ok: false, texto: incompleto ? 'Complete altura, idade e demais dados no Perfil antes de atualizar o peso por aqui.' : 'Não consegui atualizar agora. Tente de novo em instantes.' });
+    } finally { setBusy(false); }
+  }
+  return (
+    <div style={{ marginTop: 10 }}>
+      <button type="button" onClick={clicar} disabled={busy}
+        style={{ minHeight: 44, padding: '10px 16px', borderRadius: 12, border: '1px solid var(--accent)', background: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: 14, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+        {busy ? 'Atualizando…' : `Atualizar peso para ${hidden ? '•••' : fmtKg(novo)} e refazer a dieta`}
+      </button>
+      {msg && <p role={msg.ok ? 'status' : 'alert'} style={{ ...para, marginTop: 8, color: msg.ok ? 'var(--text)' : 'var(--danger, #c0392b)' }}>{msg.texto}</p>}
+    </div>
+  );
+}
+
+function Corpo({ r, hidden, userId, onPerfilAtualizado }: { r: PesoMensalOk; hidden: boolean; userId: string | null; onPerfilAtualizado: () => void }) {
   const m = (s: string) => mask(hidden, s);
   const d = r.dieta;
   const comparacoes = [r.treino?.frase, r.semanasTreino?.frase, r.semanasDieta?.frase].filter((x): x is string => !!x);
@@ -114,7 +147,7 @@ function Corpo({ r, hidden }: { r: PesoMensalOk; hidden: boolean }) {
       )}
 
       {alvoFrase && <div style={sect}><h3 style={h3}>Peso-alvo</h3><p style={para}>{m(alvoFrase)}</p></div>}
-      {r.perfil && <div style={sect}><h3 style={h3}>Perfil desatualizado</h3><p style={para}>{m(r.perfil.frase)}</p></div>}
+      {r.perfil && <div style={sect}><h3 style={h3}>Perfil desatualizado</h3><p style={para}>{m(r.perfil.frase)}</p><AtualizarPerfil userId={userId} atualKg={r.perfil.atualKg} hidden={hidden} onFeito={onPerfilAtualizado} /></div>}
       {r.avisos.length > 0 && (
         <div style={sect}>
           <h3 style={h3}>Vale saber</h3>
@@ -139,6 +172,7 @@ export interface WeightMonthCardProps {
 export function WeightMonthCard({ userId, ano, mes, registros, refreshKey, hidden = false, onChangeMonth, canNext = true }: WeightMonthCardProps) {
   const [res, setRes] = useState<PesoMensal | null>(null);
   const [erro, setErro] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     if (!userId) { setRes({ status: 'sem-dados' }); return; }
@@ -150,7 +184,7 @@ export function WeightMonthCard({ userId, ano, mes, registros, refreshKey, hidde
     return () => { cancel = true; };
     // `registros` muda de identidade a cada render do pai; refreshKey controla quando recarregar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, ano, mes, refreshKey]);
+  }, [userId, ano, mes, refreshKey, recarga]);
 
   let corpo: ReactNode;
   if (erro) corpo = <p style={{ ...sub, margin: 0 }}>Não consegui carregar o resumo agora. Tente de novo em instantes.</p>;
@@ -159,7 +193,7 @@ export function WeightMonthCard({ userId, ano, mes, registros, refreshKey, hidde
   else if (res.status === 'faltam-dados') {
     const falta = res.minimo - res.registros;
     corpo = <p style={{ ...sub, margin: 0 }}>Você registrou o peso em {res.registros} {res.registros === 1 ? 'dia' : 'dias'}. Faltam {falta} {falta === 1 ? 'registro' : 'registros'} para o resumo do mês ficar confiável.</p>;
-  } else corpo = <Corpo r={res} hidden={hidden} />;
+  } else corpo = <Corpo r={res} hidden={hidden} userId={userId} onPerfilAtualizado={() => setRecarga(n => n + 1)} />;
 
   return (
     <section aria-label={`Resumo de peso de ${nomeDoMes(ano, mes)}`} style={card}>

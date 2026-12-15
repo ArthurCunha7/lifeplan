@@ -5,8 +5,9 @@ import { act } from 'react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), save: vi.fn(), load: vi.fn() }));
-vi.mock('../peso/weightData', () => ({ fetchBodyWeights: mocks.fetch, saveWeight: mocks.save, loadMonthInsight: mocks.load }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), save: vi.fn(), load: vi.fn(), atualizar: vi.fn(), confirm: vi.fn() }));
+vi.mock('../peso/weightData', () => ({ fetchBodyWeights: mocks.fetch, saveWeight: mocks.save, loadMonthInsight: mocks.load, atualizarPesoDoPerfil: mocks.atualizar }));
+vi.mock('../dialog', () => ({ confirmDialog: (...a: unknown[]) => mocks.confirm(...a), alertDialog: async () => {}, DialogHost: () => null }));
 
 import { WeightSection } from '../peso/WeightSection';
 import { WeightMonthCard } from '../peso/WeightMonthCard';
@@ -31,6 +32,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 14, 12, 0, 0));
   mocks.fetch.mockReset().mockResolvedValue([]);
+  mocks.atualizar.mockReset().mockResolvedValue({});
+  mocks.confirm.mockReset().mockResolvedValue(true);
   mocks.save.mockReset().mockResolvedValue(76.4);
   mocks.load.mockReset().mockImplementation(async (_u: string, ano: number, mes: number) => ({
     resultado: analisarPesoMensal({ ano, mes, hoje: new Date(2026, 11, 31), registros: dezembro(kgA), objetivoAtual: 'emagrecer' }),
@@ -184,5 +187,65 @@ describe('WeightMonthCard (resumo mensal)', () => {
     expect(mudar).toHaveBeenCalledWith(-1);
     const prox = q<HTMLButtonElement>('button[aria-label="Próximo mês"]');
     expect(prox.disabled).toBe(true);
+  });
+});
+
+
+describe('Botão "Atualizar peso e refazer a dieta" (Perfil desatualizado)', () => {
+  const desatualizado = () => mocks.load.mockImplementation(async (_u: string, ano: number, mes: number) => ({
+    resultado: analisarPesoMensal({ ano, mes, hoje: new Date(2026, 11, 31), registros: dezembro(kgA), objetivoAtual: 'emagrecer', pesoPerfilKg: 85 }),
+    perfil: {},
+  }));
+  const botao = () => Array.from(host.querySelectorAll('button')).find(b => /refazer a dieta/.test(b.textContent || '')) as HTMLButtonElement | undefined;
+
+  it('só atualiza depois de confirmar, com o peso atual do resumo', async () => {
+    desatualizado();
+    act(() => root.render(<WeightMonthCard userId={U} ano={2026} mes={12} />));
+    await flush();
+    expect(botao()).toBeTruthy();
+    expect(mocks.atualizar).not.toHaveBeenCalled();
+
+    await act(async () => { botao()!.click(); });
+    await flush();
+    expect(mocks.confirm).toHaveBeenCalledTimes(1);
+    expect(String(mocks.confirm.mock.calls[0][0])).toContain('refazer a dieta');
+    expect(mocks.atualizar).toHaveBeenCalledTimes(1);
+    expect(mocks.atualizar.mock.calls[0][0]).toBe(U);
+    expect(mocks.atualizar.mock.calls[0][1]).toBeCloseTo(79.2, 1);
+    expect(q('[role="status"]').textContent).toContain('dieta refeita');
+    expect(mocks.load).toHaveBeenCalledTimes(2); // recarregou o card
+  });
+
+  it('cancelar na confirmação não altera nada', async () => {
+    desatualizado();
+    mocks.confirm.mockResolvedValue(false);
+    act(() => root.render(<WeightMonthCard userId={U} ano={2026} mes={12} />));
+    await flush();
+    await act(async () => { botao()!.click(); });
+    await flush();
+    expect(mocks.confirm).toHaveBeenCalledTimes(1);
+    expect(mocks.atualizar).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('Perfil incompleto mostra alerta específico', async () => {
+    desatualizado();
+    mocks.atualizar.mockRejectedValue(new Error('PERFIL_INCOMPLETO'));
+    act(() => root.render(<WeightMonthCard userId={U} ano={2026} mes={12} />));
+    await flush();
+    await act(async () => { botao()!.click(); });
+    await flush();
+    expect(q('[role="alert"]').textContent).toContain('Complete altura, idade');
+  });
+
+  it('outro erro mostra alerta genérico e o botão volta a funcionar', async () => {
+    desatualizado();
+    mocks.atualizar.mockRejectedValue(new Error('rede'));
+    act(() => root.render(<WeightMonthCard userId={U} ano={2026} mes={12} />));
+    await flush();
+    await act(async () => { botao()!.click(); });
+    await flush();
+    expect(q('[role="alert"]').textContent).toContain('Não consegui atualizar');
+    expect(botao()!.disabled).toBe(false);
   });
 });

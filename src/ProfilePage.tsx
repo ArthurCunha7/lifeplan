@@ -4,14 +4,13 @@ import { Icon, Glyph, TopBar } from './ui';
 import { LockSettings } from './LockScreen';
 import { NotificationSettings } from './Notifications';
 import { ThemeToggleButton } from './ThemeToggle';
-import { supabase, loadUserPlan } from './supabaseClient';
-import { flushAndSaveUserPlan } from './planDataQueue';
-import { ACTIVITY_FACTORS, GOAL_ADJUSTMENTS, calcTDEE, calcTargets, generatePlan } from './tacoDb';
+import { supabase } from './supabaseClient';
+import { ACTIVITY_FACTORS, GOAL_ADJUSTMENTS, calcTDEE, calcTargets } from './tacoDb';
 import { S } from './styles';
-import type { ActivityLevel, GoalHistoryEntry, MealPlanDay, NutritionGoal, Sex, UserProfile } from './types';
+import type { ActivityLevel, MealPlanDay, NutritionGoal, Sex, UserProfile } from './types';
 import { alertDialog } from './dialog';
-import { appendGoalHistory, parsePesoKg } from './peso/weightInsights';
-import { dataLocal } from './weeklySummary';
+import { parsePesoKg } from './peso/weightInsights';
+import { saveProfileAndPlan } from './profileSave';
 
 // ── PRIVACIDADE E DADOS (LGPD): exportar e excluir a conta ───────────────────
 const EXPORT_TABLES = [
@@ -27,10 +26,6 @@ const EXPORT_TABLES = [
 const PHOTO_BUCKETS = ['progress-photos', 'receipts'] as const;
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-
-// Banco ainda sem as colunas novas (target_weight, goal_history): o Perfil continua salvando sem elas.
-const colunaFaltando = (e: { code?: string; message?: string } | null | undefined): boolean =>
-  !!e && (e.code === '42703' || e.code === 'PGRST204' || /target_weight|goal_history/.test(e.message || ''));
 
 async function listPhotoFiles(userId: string): Promise<Array<{ bucket: string; path: string }>> {
   const out: Array<{ bucket: string; path: string }> = [];
@@ -263,50 +258,7 @@ export function ProfilePage({
     if (alvoTxt && alvo == null) { void alertDialog('O peso-alvo deve estar entre 20 e 400 kg. Deixe em branco se não quiser definir.'); return; }
     setLoading(true);
     try {
-      const base = {
-        id: userId,
-        weight: +form.weight,
-        height: +form.height,
-        age: +form.age,
-        sex: form.sex,
-        activity: form.activity,
-        goal: form.goal,
-      };
-      // Guarda desde quando cada objetivo vale: o resumo mensal de peso compara com o que a dieta previa.
-      const { data: atual, error: atualErr } = await supabase.from('profiles').select('goal,goal_history').eq('id', userId).maybeSingle();
-      const extra = atualErr ? {} : {
-        target_weight: alvo,
-        goal_history: appendGoalHistory(
-          Array.isArray(atual?.goal_history) ? (atual.goal_history as GoalHistoryEntry[]) : [],
-          (atual?.goal as NutritionGoal | null | undefined) ?? null,
-          form.goal,
-          dataLocal(new Date())
-        ),
-      };
-      let { error: profErr } = await supabase.from('profiles').upsert({ ...base, ...extra });
-      if (profErr && colunaFaltando(profErr)) ({ error: profErr } = await supabase.from('profiles').upsert(base));
-      if (profErr) throw profErr;
-      const newPlan = generatePlan({
-        weight: +form.weight,
-        height: +form.height,
-        age: +form.age,
-        sex: form.sex,
-        activity: form.activity,
-        goal: form.goal,
-      });
-      // Preserva os treinos que o usuário já tinha aplicado a cada dia.
-      let mergedPlan = newPlan;
-      try {
-        const existingPlan = await loadUserPlan(userId);
-        if (existingPlan && existingPlan.length) {
-          mergedPlan = newPlan.map((day, i) => {
-            const old = existingPlan[i];
-            if (old && old.typeLabel) return { ...day, type: old.type, typeLabel: old.typeLabel, exercises: old.exercises };
-            return day;
-          });
-        }
-      } catch { /* ignora */ }
-      await flushAndSaveUserPlan(userId, mergedPlan);
+      const { plan: mergedPlan } = await saveProfileAndPlan(userId, form);
       setDone(true); setTimeout(() => onSave(mergedPlan, form), 1200);
     } catch (e) {
       void alertDialog('Erro: ' + errText(e));

@@ -6,6 +6,8 @@ import { dietDayScore } from '../habitos/habitsAnalytics';
 import type { HabitsDatabase } from '../habitos/habitsTypes';
 import type { GoalHistoryEntry, NutritionGoal } from '../types';
 import { dataLocal } from '../weeklySummary';
+import { notifyProfileUpdated, saveProfileAndPlan } from '../profileSave';
+import type { UserProfile } from '../types';
 import { analisarPesoMensal, diasDoMes, parsePesoKg, type PesoMensal, type PesoRegistro } from './weightInsights';
 
 const DIA_MS = 86400000;
@@ -62,7 +64,28 @@ export async function loadPerfilPeso(userId: string): Promise<PerfilPeso> {
   }
 }
 
-// Nota de dieta (0-100) de cada dia entre `de` e `ate`, a partir dos Hábitos deste aparelho
+const bancoValido = (x: unknown): x is HabitsDatabase =>
+  !!x && typeof x === 'object' && !!(x as { records?: unknown }).records && typeof (x as { records?: unknown }).records === 'object';
+
+// Hábitos: a nuvem (app_data) é a fonte da verdade, como na própria tela de Hábitos, e a cópia deste
+// aparelho é só reserva (offline, erro de rede ou blob vazio). Assim o resumo não depende de em qual
+// aparelho a dieta foi registrada.
+export function escolherBancoHabitos(nuvem: unknown, local: unknown): HabitsDatabase | null {
+  const base = bancoValido(nuvem) ? nuvem : bancoValido(local) ? local : null;
+  if (!base) return null;
+  return Array.isArray(base.dietPlan) ? base : { ...base, dietPlan: [] };
+}
+
+async function fetchHabitsNuvem(userId: string): Promise<unknown> {
+  try {
+    const { data, error } = await supabase.from('app_data').select('data').eq('user_id', userId).maybeSingle();
+    return error ? null : (data as { data?: unknown } | null)?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Nota de dieta (0-100) de cada dia entre `de` e `ate`
 function dietaPorDia(db: HabitsDatabase | null, nutritionDays: ReturnType<typeof extractPlanDays>, de: Date, ate: Date): Record<string, number | null> {
   const out: Record<string, number | null> = {};
   if (!db?.records) return out;
@@ -82,12 +105,13 @@ export interface InsightCarregado {
 // `registros` pode ser passado para evitar uma segunda ida ao banco.
 export async function loadMonthInsight(userId: string, ano: number, mes: number, registros?: PesoRegistro[]): Promise<InsightCarregado> {
   const hoje = new Date();
-  const [regs, perfil, pd] = await Promise.all([
+  const [regs, perfil, pd, habitosNuvem] = await Promise.all([
     registros ? Promise.resolve(registros) : fetchBodyWeights(userId),
     loadPerfilPeso(userId),
     fetchUserPlanData(userId).catch(() => null),
+    fetchHabitsNuvem(userId),
   ]);
-  const db = readScopedLocal<HabitsDatabase>('habitsAppV4', userId);
+  const db = escolherBancoHabitos(habitosNuvem, readScopedLocal<HabitsDatabase>('habitsAppV4', userId));
   const nutritionDays = extractPlanDays(pd);
   const inicio = new Date(ano, mes - 1, 1);
   const fimMes = new Date(ano, mes - 1, diasDoMes(ano, mes));
@@ -105,4 +129,23 @@ export async function loadMonthInsight(userId: string, ano: number, mes: number,
     metaTreinosSemana: pd?.workoutGoalPerWeek || null,
   });
   return { resultado, perfil };
+}
+
+// Atualiza só o peso do Perfil e refaz a dieta com as metas recalculadas (mesmo fluxo de salvar o Perfil).
+// Lança Error('PERFIL_INCOMPLETO') se o Perfil ainda não tem altura, idade etc.; quem chama avisa a pessoa.
+export async function atualizarPesoDoPerfil(userId: string, novoPesoKg: number): Promise<UserProfile> {
+  if (!(novoPesoKg > 0)) throw new Error('PERFIL_INCOMPLETO');
+  let r = await supabase.from('profiles').select('height,age,sex,activity,goal,target_weight').eq('id', userId).maybeSingle();
+  if (r.error) r = (await supabase.from('profiles').select('height,age,sex,activity,goal').eq('id', userId).maybeSingle()) as typeof r;
+  if (r.error) throw r.error;
+  const d = r.data as Partial<UserProfile> | null;
+  if (!d || !(+d.height! > 0) || !(+d.age! > 0) || !d.sex || !d.activity || !d.goal) throw new Error('PERFIL_INCOMPLETO');
+  const form: UserProfile = {
+    weight: Math.round(novoPesoKg * 10) / 10,
+    height: d.height!, age: d.age!, sex: d.sex, activity: d.activity, goal: d.goal,
+    target_weight: d.target_weight ?? null,
+  };
+  const { profile } = await saveProfileAndPlan(userId, form);
+  notifyProfileUpdated(profile);
+  return profile;
 }
