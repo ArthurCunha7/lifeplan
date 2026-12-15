@@ -11,13 +11,18 @@ import type { AppNotification, FinanceState, PushStatus } from "./types";
 
 const VAPID = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_VAPID_PUBLIC_KEY) || "";
 
-export const KIND_ICON: Record<string, "wallet" | "calendar" | "check" | "user" | "clock"> = {
+export const KIND_ICON: Record<string, "wallet" | "calendar" | "check" | "user" | "clock" | "scale"> = {
   gasto: "wallet",
   mes_fechado: "calendar",
   mes_pago: "check",
   familia_entrada: "user",
   vencimento: "clock",
+  peso: "scale",
+  resumo_peso: "scale",
 };
+
+// Avisos que se resolvem na própria Início (o card de peso fica lá); os demais levam às Finanças.
+export const KINDS_NA_INICIO: ReadonlySet<string> = new Set(["peso", "resumo_peso"]);
 
 // ── Lista, leitura e tempo real ────────────────────────────────────────────
 export async function fetchNotifications(limit = 40): Promise<AppNotification[]> {

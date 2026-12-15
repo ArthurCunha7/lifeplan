@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import './habitos.css';
 import { supabase } from '../supabaseClient';
 import type { MealPlanDay } from '../types';
+import { WeightMonthCard } from '../peso/WeightMonthCard';
 import {
   type HabitsDatabase,
   type BodyMetric,
@@ -64,10 +65,21 @@ export interface HabitsAppProps {
 }
 
 export function HabitsApp({ userId = null, onOpenProfile: _onOpenProfile, onHome: _onHome, initialPanel = 'today' }: HabitsAppProps) {
-  const [panel, setPanel] = useState<PanelId>(initialPanel);
+  // A Início pode pedir a aba Corpo (card de peso). Lê sem apagar aqui (o StrictMode roda o
+  // inicializador duas vezes) e limpa a dica no efeito logo abaixo.
+  const [panel, setPanel] = useState<PanelId>(() => {
+    try { if (sessionStorage.getItem('lifeplan_habits_panel') === 'body') return 'body'; } catch { /* sem armazenamento */ }
+    return initialPanel;
+  });
+  useEffect(() => { try { sessionStorage.removeItem('lifeplan_habits_panel'); } catch { /* sem armazenamento */ } }, []);
   const [db, setDb] = useState<HabitsDatabase>(() => loadInitialDb(userId));
   const [selectedDate, setSelectedDate] = useState<string>(() => todayISO());
   const [bodyMetrics, setBodyMetrics] = useState<BodyMetric[]>([]);
+  const [pesoMes, setPesoMes] = useState(() => { const d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() + 1 }; });
+  const mudarPesoMes = (delta: -1 | 1) => setPesoMes(({ ano, mes }) => {
+    const i = ano * 12 + (mes - 1) + delta;
+    return { ano: Math.floor(i / 12), mes: (i % 12) + 1 };
+  });
   const [nutritionDays, setNutritionDays] = useState<MealPlanDay[]>([]);
   const [workoutLog, setWorkoutLog] = useState<{ log: Record<string, boolean>; goal: number }>({
     log: {},
@@ -960,6 +972,19 @@ export function HabitsApp({ userId = null, onOpenProfile: _onOpenProfile, onHome
             <div className="card">
               <h2>Evolução da Composição Corporal</h2>
               <BodyEvolutionChart rows={bodyMetrics} />
+            </div>
+
+            {/* Resumo mensal de peso: variação, objetivo x dieta x peso real, treino e peso-alvo */}
+            <div style={{ margin: '16px 0' }}>
+              <WeightMonthCard
+                userId={userId}
+                ano={pesoMes.ano}
+                mes={pesoMes.mes}
+                registros={bodyMetrics}
+                refreshKey={bodyMetrics.map(b => `${b.recorded_at}:${b.weight_kg}`).join('|')}
+                onChangeMonth={mudarPesoMes}
+                canNext={pesoMes.ano * 12 + pesoMes.mes < new Date().getFullYear() * 12 + new Date().getMonth() + 1}
+              />
             </div>
 
             {/* Formulário de Registro de Medição */}

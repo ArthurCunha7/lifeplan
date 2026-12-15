@@ -15,6 +15,13 @@ create table if not exists profiles (
   goal text
 );
 
+-- Peso-alvo, histórico do objetivo (para comparar o peso real com o que a dieta previa em cada
+-- período) e preferências dos avisos de peso (lembrete diário e resumo de fim de mês).
+alter table profiles add column if not exists target_weight numeric;
+alter table profiles add column if not exists goal_history jsonb not null default '[]'::jsonb;
+alter table profiles add column if not exists weight_reminder_daily boolean not null default true;
+alter table profiles add column if not exists weight_summary_monthly boolean not null default true;
+
 alter table profiles enable row level security;
 
 drop policy if exists "Usuário vê o próprio perfil" on profiles;

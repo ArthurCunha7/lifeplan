@@ -3,10 +3,11 @@ import { useState, useEffect, useRef, useCallback, type CSSProperties } from "re
 import { Icon } from "./ui";
 import { getPrivacy } from "./privacySettings";
 import {
-  KIND_ICON, fetchNotifications, markRead, markAllRead, cleanupOld, subscribeNotifications, syncVencimentos,
+  KIND_ICON, KINDS_NA_INICIO, fetchNotifications, markRead, markAllRead, cleanupOld, subscribeNotifications, syncVencimentos,
   sendTestNotification, timeAgo, brl, noticeAmount, getPushStatus, enablePush, disablePush,
   ensureServiceWorker,
 } from "./notificationsApi";
+import { supabase } from "./supabaseClient";
 import type { AppNotification, PushStatus, ScreenId } from "./types";
 
 const card: CSSProperties = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, margin: "0 16px 12px", padding: 16 };
@@ -76,6 +77,7 @@ export function NotificationBell({ userId, onNavigate }: { userId: string | null
       markRead([n.id]).catch((e) => console.error("Marcar aviso lido:", e));
     }
     setOpen(false);
+    if (KINDS_NA_INICIO.has(n.kind)) return; // o card de peso está aqui na Início
     if (onNavigate) onNavigate("financas");
   }
   async function readAll() {
@@ -168,6 +170,29 @@ export function NotificationSettings({ userId }: { userId: string }) {
   const refresh = useCallback(() => getPushStatus().then(setStatus), []);
   useEffect(() => { refresh(); }, [refresh]);
 
+  // Avisos de peso: lembrete diário e aviso do resumo de fim de mês (colunas em profiles; sem a
+  // migration a consulta falha e os interruptores simplesmente não aparecem).
+  const [pesoPref, setPesoPref] = useState<{ daily: boolean; monthly: boolean } | null>(null);
+  useEffect(() => {
+    let cancel = false;
+    supabase.from("profiles").select("weight_reminder_daily,weight_summary_monthly").eq("id", userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (cancel || error) return;
+        setPesoPref({ daily: data?.weight_reminder_daily ?? true, monthly: data?.weight_summary_monthly ?? true });
+      });
+    return () => { cancel = true; };
+  }, [userId]);
+  async function mudarPesoPref(chave: "daily" | "monthly", valor: boolean) {
+    setErr("");
+    setPesoPref((p) => (p ? { ...p, [chave]: valor } : p));
+    const col = chave === "daily" ? "weight_reminder_daily" : "weight_summary_monthly";
+    const { error } = await supabase.from("profiles").upsert({ id: userId, [col]: valor });
+    if (error) {
+      setPesoPref((p) => (p ? { ...p, [chave]: !valor } : p));
+      setErr("Não consegui salvar essa preferência agora.");
+    }
+  }
+
   async function on() {
     setBusy(true); setErr(""); setMsg("");
     try { await enablePush(userId); setMsg("Push ativado neste aparelho."); } catch (e) { setErr(pushErrorText(e)); }
@@ -190,8 +215,23 @@ export function NotificationSettings({ userId }: { userId: string }) {
   return (
     <div style={{ ...card, display: "flex", flexDirection: "column", gap: 10 }} id="notif-settings">
       <div style={labelStyle}>NOTIFICAÇÕES</div>
-      <div style={hint}>Você é avisado quando alguém faz um lançamento para você, faz um fechamento ou marca um fechamento como pago, entra na sua família ou quando uma fatura está perto de vencer. Os avisos nunca mostram valores no texto.</div>
+      <div style={hint}>Você é avisado quando alguém faz um lançamento para você, faz um fechamento ou marca um fechamento como pago, entra na sua família, quando uma fatura está perto de vencer e, se quiser, para registrar o peso e quando o resumo do mês está pronto. Os avisos nunca mostram valores no texto.</div>
       {status && texts[status] && <div style={hint}>{texts[status]}</div>}
+      {pesoPref && (
+        <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <legend style={{ ...labelStyle, padding: 0, marginBottom: 4 }}>PESO</legend>
+          {([
+            ["daily", "Lembrete diário para registrar o peso (por volta das 20h)"],
+            ["monthly", "Aviso no fim do mês quando o resumo de peso estiver pronto"],
+          ] as const).map(([k, txt]) => (
+            <label key={k} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 14, cursor: "pointer" }}>
+              <input type="checkbox" checked={pesoPref[k]} onChange={(e) => void mudarPesoPref(k, e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
+              <span>{txt}</span>
+            </label>
+          ))}
+          <div style={hint}>Esses avisos chegam por push, então precisam do push ativo neste aparelho. Só avisamos quem registrou o peso nos últimos 45 dias.</div>
+        </fieldset>
+      )}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {status === "desligado" && <button onClick={on} disabled={busy} style={mainBtn}>Ativar push neste aparelho</button>}
         {status === "ligado" && <button onClick={off} disabled={busy} style={ghostBtn}>Desligar push neste aparelho</button>}

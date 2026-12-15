@@ -8,8 +8,10 @@ import { supabase, loadUserPlan } from './supabaseClient';
 import { flushAndSaveUserPlan } from './planDataQueue';
 import { ACTIVITY_FACTORS, GOAL_ADJUSTMENTS, calcTDEE, calcTargets, generatePlan } from './tacoDb';
 import { S } from './styles';
-import type { ActivityLevel, MealPlanDay, NutritionGoal, Sex, UserProfile } from './types';
+import type { ActivityLevel, GoalHistoryEntry, MealPlanDay, NutritionGoal, Sex, UserProfile } from './types';
 import { alertDialog } from './dialog';
+import { appendGoalHistory, parsePesoKg } from './peso/weightInsights';
+import { dataLocal } from './weeklySummary';
 
 // ── PRIVACIDADE E DADOS (LGPD): exportar e excluir a conta ───────────────────
 const EXPORT_TABLES = [
@@ -25,6 +27,10 @@ const EXPORT_TABLES = [
 const PHOTO_BUCKETS = ['progress-photos', 'receipts'] as const;
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+// Banco ainda sem as colunas novas (target_weight, goal_history): o Perfil continua salvando sem elas.
+const colunaFaltando = (e: { code?: string; message?: string } | null | undefined): boolean =>
+  !!e && (e.code === '42703' || e.code === 'PGRST204' || /target_weight|goal_history/.test(e.message || ''));
 
 async function listPhotoFiles(userId: string): Promise<Array<{ bucket: string; path: string }>> {
   const out: Array<{ bucket: string; path: string }> = [];
@@ -229,9 +235,15 @@ export function ProfilePage({
   // preenche o formulário.
   useEffect(() => {
     if (initialProfile || !userId) return;
-    supabase.from('profiles').select('weight,height,age,sex,activity,goal').eq('id', userId).maybeSingle()
-      .then(({ data }) => {
-        if (data && data.weight) setForm(f => ({ ...f, ...(data as Partial<UserProfile>) }));
+    const aplica = (data: unknown) => {
+      if (data && (data as { weight?: unknown }).weight) setForm(f => ({ ...f, ...(data as Partial<UserProfile>) }));
+    };
+    supabase.from('profiles').select('weight,height,age,sex,activity,goal,target_weight').eq('id', userId).maybeSingle()
+      .then(async ({ data, error }) => {
+        if (!error) { aplica(data); return; }
+        // banco sem a coluna do peso-alvo: carrega o resto
+        const r = await supabase.from('profiles').select('weight,height,age,sex,activity,goal').eq('id', userId).maybeSingle();
+        aplica(r.data);
       });
   }, [userId, initialProfile]);
 
@@ -246,9 +258,12 @@ export function ProfilePage({
   async function handle() {
     if (!userId) return;
     if (!form.weight || !form.height || !form.age) { void alertDialog('Preencha peso, altura e idade para calcular as suas metas.'); return; }
+    const alvoTxt = String(form.target_weight ?? '').trim();
+    const alvo = alvoTxt ? parsePesoKg(alvoTxt) : null;
+    if (alvoTxt && alvo == null) { void alertDialog('O peso-alvo deve estar entre 20 e 400 kg. Deixe em branco se não quiser definir.'); return; }
     setLoading(true);
     try {
-      const { error: profErr } = await supabase.from('profiles').upsert({
+      const base = {
         id: userId,
         weight: +form.weight,
         height: +form.height,
@@ -256,7 +271,20 @@ export function ProfilePage({
         sex: form.sex,
         activity: form.activity,
         goal: form.goal,
-      });
+      };
+      // Guarda desde quando cada objetivo vale: o resumo mensal de peso compara com o que a dieta previa.
+      const { data: atual, error: atualErr } = await supabase.from('profiles').select('goal,goal_history').eq('id', userId).maybeSingle();
+      const extra = atualErr ? {} : {
+        target_weight: alvo,
+        goal_history: appendGoalHistory(
+          Array.isArray(atual?.goal_history) ? (atual.goal_history as GoalHistoryEntry[]) : [],
+          (atual?.goal as NutritionGoal | null | undefined) ?? null,
+          form.goal,
+          dataLocal(new Date())
+        ),
+      };
+      let { error: profErr } = await supabase.from('profiles').upsert({ ...base, ...extra });
+      if (profErr && colunaFaltando(profErr)) ({ error: profErr } = await supabase.from('profiles').upsert(base));
       if (profErr) throw profErr;
       const newPlan = generatePlan({
         weight: +form.weight,
@@ -316,6 +344,11 @@ export function ProfilePage({
         </div>
         <div style={{ marginBottom: 12 }}><label style={S.label}>NÍVEL DE ATIVIDADE</label><select style={S.select} value={form.activity} onChange={e => setForm(f => ({ ...f, activity: e.target.value as ActivityLevel }))}>{Object.entries(ACTIVITY_FACTORS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
         <div><label style={S.label}>OBJETIVO</label><select style={S.select} value={form.goal} onChange={e => setForm(f => ({ ...f, goal: e.target.value as NutritionGoal }))}>{Object.entries(GOAL_ADJUSTMENTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
+        <div style={{ marginTop: 12 }}>
+          <label style={S.label} htmlFor="perfil-peso-alvo">PESO-ALVO (kg, opcional)</label>
+          <input id="perfil-peso-alvo" style={S.input} type="number" inputMode="decimal" step="0.1" placeholder="ex: 75" value={form.target_weight ?? ''} onChange={e => setForm(f => ({ ...f, target_weight: e.target.value }))} />
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Usado no resumo mensal de peso para estimar em quanto tempo você chega lá.</div>
+        </div>
       </div>
       {targets && (
         <div style={{ ...S.card, background: 'var(--success-soft)', border: '1px solid var(--border)' }}>

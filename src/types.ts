@@ -23,6 +23,12 @@ export type ScreenId =
   | 'habitos'
   | 'notas';
 
+// Objetivo vigente a partir de uma data (AAAA-MM-DD); guardado em profiles.goal_history
+export interface GoalHistoryEntry {
+  from: string;
+  goal: NutritionGoal;
+}
+
 export interface UserProfile {
   id?: string;
   name?: string;
@@ -32,6 +38,8 @@ export interface UserProfile {
   sex: Sex;
   activity: ActivityLevel;
   goal: NutritionGoal;
+  target_weight?: number | string | null;
+  goal_history?: GoalHistoryEntry[] | null;
 }
 
 export interface TacoFood {
