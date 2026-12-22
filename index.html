@@ -9,8 +9,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <meta name="theme-color" content="#EEF0FA" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#08122A" media="(prefers-color-scheme: dark)" />
+    <meta id="lp-theme-color" name="theme-color" content="#EEF0FA" />
     <title>LifePlan</title>
     <style>
       body { background: var(--bg); transition: background-color .2s, color .2s; }
@@ -30,6 +29,7 @@
         try{
           if(localStorage.getItem('lifeplan_theme') === 'dark'){
             document.documentElement.setAttribute('data-theme','dark');
+            document.getElementById('lp-theme-color').setAttribute('content','#08122A');
           }
         }catch(e){}
       })();

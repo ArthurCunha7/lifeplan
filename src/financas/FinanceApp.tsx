@@ -59,7 +59,7 @@ import { alertDialog, confirmDialog } from '../dialog';
 import { supabase } from '../supabaseClient';
 import { printFinanceReport } from './financeReport';
 import { ResumoTab } from './ResumoTab';
-import { MovementList } from './Movements';
+import { MovementList, RowEditor } from './Movements';
 import { BalancoTab } from './BalancoTab';
 
 export interface FinanceAppProps {
@@ -74,7 +74,8 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   const [cloudStatus, setCloudStatus] = useState<string>('Carregando...');
   const [openFaturas, setOpenFaturas] = useState<Record<string, boolean>>({});
   const [pixOpen, setPixOpen] = useState(false);
-  const [editing, setEditing] = useState<Record<string, boolean>>({});
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const toggleRow = (id: string) => setOpenRow(prev => (prev === id ? null : id));
   const [payOpen, setPayOpen] = useState(false);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
 
@@ -624,117 +625,29 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                       Nenhuma compra adicionada nesta fatura.
                     </div>
                   ) : (
-                    <>
-                    {(() => {
-                      const blank = fatura.rows.some(r => !String(r.name || '').trim() && !(Number(r.value) || 0));
-                      const edit = !ro && (editing[fatura.id] === true || blank);
-                      return (<>
-                        {!ro && (
-                          <div className="mv-toolbar">
-                            <button type="button" className="btn btn-ghost btn-sm" disabled={blank && !editing[fatura.id]}
-                              onClick={() => setEditing(prev => ({ ...prev, [fatura.id]: !edit }))}>
-                              {edit ? 'Concluir edição' : 'Editar lançamentos'}
-                            </button>
-                          </div>
-                        )}
-                        {edit ? (
-                    <div style={{ overflowX: 'auto' }}>
-                      <table className="fin-cards fin-cards--fatura" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-                        <thead>
-                          <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                            <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
-                            <th style={{ padding: '8px 6px', minWidth: 200 }}>Descrição</th>
-                            <th style={{ padding: '8px 6px', width: 64 }}>Parcela</th>
-                            <th style={{ padding: '8px 6px', width: 100 }}>Valor</th>
-                            <th style={{ padding: '8px 6px', width: 140 }}>Categoria</th>
-                            <th style={{ padding: '8px 6px', width: 180 }}>Perfil</th>
-                            <th style={{ padding: '8px 6px', width: 40 }}></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sortByDateDesc(fatura.rows).map(row => (
-                            <tr key={row.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                              <td style={{ padding: '6px' }}>
-                                <input
-                                  type="date"
-                                  value={row.date}
-                                  onChange={e => handleUpdateFaturaRow(fatura.id, row.id, 'date', e.target.value)}
-                                  style={{ padding: '4px 6px', fontSize: '0.8rem', width: '100%' }}
-                                />
-                              </td>
-                              <td style={{ padding: '6px' }}>
-                                <input
-                                  type="text"
-                                  placeholder="Descrição da despesa..."
-                                  value={row.name}
-                                  onChange={e => handleUpdateFaturaRow(fatura.id, row.id, 'name', e.target.value)}
-                                  style={{ padding: '4px 8px', fontSize: '0.85rem', width: '100%' }}
-                                />
-                              </td>
-                              <td style={{ padding: '6px' }}>
-                                <input
-                                  type="text"
-                                  placeholder="1/1"
-                                  value={row.parcelas}
-                                  onChange={e => handleUpdateFaturaRow(fatura.id, row.id, 'parcelas', e.target.value)}
-                                  style={{ padding: '4px 6px', fontSize: '0.8rem', width: '100%', textAlign: 'center' }}
-                                />
-                              </td>
-                              <td style={{ padding: '6px' }}>
-                                <NumericInput
-                                  value={Number(row.value) || 0}
-                                  onValueChange={v => handleUpdateFaturaRow(fatura.id, row.id, 'value', Number(v) || 0)}
-                                  placeholder="0,00"
-                                  emptyWhenZero
-                                  style={{ width: '100%', fontSize: '0.85rem' }}
-                                />
-                              </td>
-                              <td style={{ padding: '6px' }}>
-                                {(getProfileCategories(state, row.profileIdx) || []).length > 0 && (
-                                <select
-                                  value={row.category || ''}
-                                  onChange={e => handleUpdateFaturaRow(fatura.id, row.id, 'category', e.target.value || null)}
-                                  style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
-                                >
-                                  <option value="">Sem categoria</option>
-                                  {(getProfileCategories(state, row.profileIdx) || []).map(cat => (
-                                    <option key={cat} value={cat}>
-                                      {cat}
-                                    </option>
-                                  ))}
-                                </select>
-                                )}
-                              </td>
-                              <td style={{ padding: '6px' }}>
-                                <ProfileChips
-                                  profiles={activeProfiles}
-                                  selectedIdx={row.profileIdx}
-                                  onChange={pIdx => handleUpdateFaturaRow(fatura.id, row.id, 'profileIdx', pIdx)}
-                                />
-                              </td>
-                              <td style={{ padding: '6px', textAlign: 'right' }}>
-                                <button
-                                  type="button"
-                                  className="ghost small danger"
-                                  style={{ padding: '4px 6px' }}
-                                  onClick={() => handleDeleteFaturaRow(fatura.id, row.id)}
-                                >
-                                  ✕
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                        ) : (
-                          <MovementList masked={masked} emptyText="Nenhuma compra adicionada nesta fatura."
-                            items={sortByDateDesc(fatura.rows).map(r => ({ id: r.id, date: r.date, title: r.name, value: Number(r.value) || 0,
-                              subtitle: r.category || (r.parcelas && r.parcelas !== '1/1' ? 'Parcela ' + r.parcelas : 'Compra') }))} />
-                        )}
-                      </>);
-                    })()}
-                    </>
+                    (() => {
+                      const blankId = fatura.rows.find(r => !String(r.name || '').trim() && !(Number(r.value) || 0))?.id ?? null;
+                      const expanded = ro ? null : (openRow && fatura.rows.some(r => r.id === openRow) ? openRow : blankId);
+                      return (
+                        <MovementList masked={masked} emptyText="Nenhuma compra adicionada nesta fatura."
+                          items={sortByDateDesc(fatura.rows).map(r => ({ id: r.id, date: r.date, title: r.name, value: Number(r.value) || 0,
+                            subtitle: r.category || (r.parcelas && r.parcelas !== '1/1' ? 'Parcela ' + r.parcelas : 'Compra'),
+                            owner: activeProfiles.find(p => p.idx === r.profileIdx) ?? null }))}
+                          expandedId={expanded} onToggle={ro ? undefined : toggleRow}
+                          renderEditor={id => {
+                            const row = fatura.rows.find(x => x.id === id);
+                            if (!row) return null;
+                            return (
+                              <RowEditor description={row.name} value={Number(row.value) || 0} date={row.date} category={row.category ?? null}
+                                categories={getProfileCategories(state, row.profileIdx) || []} parcelas={row.parcelas || ''}
+                                profiles={activeProfiles} profileIdx={row.profileIdx ?? null}
+                                onChange={(field, v) => handleUpdateFaturaRow(fatura.id, id, field as never, v as never)}
+                                onDelete={() => { handleDeleteFaturaRow(fatura.id, id); setOpenRow(null); }}
+                                onClose={() => setOpenRow(null)} />
+                            );
+                          }} />
+                      );
+                    })()
                   )}
 
                   </div>
@@ -801,104 +714,27 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                   Nenhum gasto em Pix registrado.
                 </div>
               ) : (
-                  <>
-                {(() => {
-                  const blank = state.pixRows.some(r => !String(r.desc || '').trim() && !(Number(r.value) || 0));
-                  const edit = editing.pix === true || blank;
-                  return (<>
-                    <div className="mv-toolbar">
-                      <button type="button" className="btn btn-ghost btn-sm" disabled={blank && !editing.pix}
-                        onClick={() => setEditing(prev => ({ ...prev, pix: !edit }))}>
-                        {edit ? 'Concluir edição' : 'Editar lançamentos'}
-                      </button>
-                    </div>
-                    {edit ? (
-              <div style={{ overflowX: 'auto' }}>
-                  <table className="fin-cards fin-cards--pix" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                        <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
-                        <th style={{ padding: '8px 6px', minWidth: 200 }}>Descrição</th>
-                        <th style={{ padding: '8px 6px', width: 100 }}>Valor</th>
-                        <th style={{ padding: '8px 6px', width: 140 }}>Categoria</th>
-                        <th style={{ padding: '8px 6px', width: 180 }}>Perfil</th>
-                        <th style={{ padding: '8px 6px', width: 40 }}></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortByDateDesc(state.pixRows).map(row => (
-                        <tr key={row.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                          <td style={{ padding: '6px' }}>
-                            <input
-                              type="date"
-                              value={row.date}
-                              onChange={e => handleUpdatePixRow(row.id, 'date', e.target.value)}
-                              style={{ padding: '4px 6px', fontSize: '0.8rem', width: '100%' }}
-                            />
-                          </td>
-                          <td style={{ padding: '6px' }}>
-                            <input
-                              type="text"
-                              placeholder="Descrição do Pix..."
-                              value={row.desc}
-                              onChange={e => handleUpdatePixRow(row.id, 'desc', e.target.value)}
-                              style={{ padding: '4px 8px', fontSize: '0.85rem', width: '100%' }}
-                            />
-                          </td>
-                          <td style={{ padding: '6px' }}>
-                            <NumericInput
-                              value={Number(row.value) || 0}
-                              onValueChange={v => handleUpdatePixRow(row.id, 'value', Number(v) || 0)}
-                              placeholder="0,00"
-                              emptyWhenZero
-                              style={{ width: '100%', fontSize: '0.85rem' }}
-                            />
-                          </td>
-                          <td style={{ padding: '6px' }}>
-                            {(getProfileCategories(state, row.profileIdx) || []).length > 0 && (
-                            <select
-                              value={row.category || ''}
-                              onChange={e => handleUpdatePixRow(row.id, 'category', e.target.value || null)}
-                              style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
-                            >
-                              <option value="">Sem categoria</option>
-                              {(getProfileCategories(state, row.profileIdx) || []).map(cat => (
-                                <option key={cat} value={cat}>
-                                  {cat}
-                                </option>
-                              ))}
-                            </select>
-                            )}
-                          </td>
-                          <td style={{ padding: '6px' }}>
-                            <ProfileChips
-                              profiles={activeProfiles}
-                              selectedIdx={row.profileIdx}
-                              onChange={pIdx => handleUpdatePixRow(row.id, 'profileIdx', pIdx)}
-                            />
-                          </td>
-                          <td style={{ padding: '6px', textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              className="ghost small danger"
-                              style={{ padding: '4px 6px' }}
-                              onClick={() => handleDeletePixRow(row.id)}
-                            >
-                              ✕
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                    ) : (
-                      <MovementList masked={masked} emptyText="Nenhum gasto em Pix registrado."
-                        items={sortByDateDesc(state.pixRows).map(r => ({ id: r.id, date: r.date, title: r.desc, value: Number(r.value) || 0, subtitle: r.category || 'Pix' }))} />
-                    )}
-                  </>);
-                })()}
-                </>
+                  (() => {
+                  const blankId = state.pixRows.find(r => !String(r.desc || '').trim() && !(Number(r.value) || 0))?.id ?? null;
+                  const expanded = openRow && state.pixRows.some(r => r.id === openRow) ? openRow : blankId;
+                  return (
+                    <MovementList masked={masked} emptyText="Nenhum gasto em Pix registrado."
+                      items={sortByDateDesc(state.pixRows).map(r => ({ id: r.id, date: r.date, title: r.desc, value: Number(r.value) || 0, subtitle: r.category || 'Pix', owner: activeProfiles.find(p => p.idx === r.profileIdx) ?? null }))}
+                      expandedId={expanded} onToggle={toggleRow}
+                      renderEditor={id => {
+                        const row = state.pixRows.find(x => x.id === id);
+                        if (!row) return null;
+                        return (
+                          <RowEditor description={row.desc} value={Number(row.value) || 0} date={row.date} category={row.category ?? null}
+                            categories={getProfileCategories(state, row.profileIdx) || []}
+                            profiles={activeProfiles} profileIdx={row.profileIdx ?? null}
+                            onChange={(field, v) => handleUpdatePixRow(id, field === 'name' ? 'desc' : field as never, v as never)}
+                            onDelete={() => { handleDeletePixRow(id); setOpenRow(null); }}
+                            onClose={() => setOpenRow(null)} />
+                        );
+                      }} />
+                  );
+                })()
               )}
 
               </>)}
@@ -938,54 +774,29 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
 
               {payOpen && (
                 <div id="pay-body">
-                  {state.payments.length === 0 && <div className="empty">Nenhum pagamento registrado neste mês.</div>}
-                  {sortByDateDesc(state.payments)
-                    .map(pay => (
-                      <div className="pay-item" key={pay.id}>
-                        <div className="pay-line">
-                          <input
-                            type="text"
-                            className="pay-desc"
-                            aria-label="Descrição do pagamento"
-                            placeholder="Descrição"
-                            value={pay.desc}
-                            onChange={e => handleUpdatePayment(pay.id, 'desc', e.target.value)}
-                          />
-                          <NumericInput
-                            ariaLabel="Valor pago"
-                            value={Number(pay.value) || 0}
-                            onValueChange={v => handleUpdatePayment(pay.id, 'value', Number(v) || 0)}
-                            placeholder="0,00"
-                            emptyWhenZero
-                            minPx={100}
-                            maxPx={170}
-                            style={{ fontWeight: 700 }}
-                          />
-                        </div>
-                        <div className="pay-line">
-                          <input
-                            type="date"
-                            aria-label="Data do pagamento"
-                            value={pay.date}
-                            onChange={e => handleUpdatePayment(pay.id, 'date', e.target.value)}
-                          />
-                          <select
-                            aria-label="Perfil que pagou"
-                            className="pay-profile"
-                            value={pay.profileIdx ?? ''}
-                            onChange={e => handleUpdatePayment(pay.id, 'profileIdx', e.target.value === '' ? null : Number(e.target.value))}
-                          >
-                            <option value="">Sem perfil</option>
-                            {activeProfiles.map(pr => (
-                              <option key={pr.idx} value={pr.idx}>{pr.name}</option>
-                            ))}
-                          </select>
-                          <button type="button" className="btn btn-danger btn-sm" aria-label="Remover pagamento" onClick={() => handleDeletePayment(pay.id)}>
-                            <FinanceIcon name="trash" size={16} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                  {(() => {
+                    const blankId = state.payments.find(p => !String(p.desc || '').trim() && !(Number(p.value) || 0))?.id ?? null;
+                    const expanded = openRow && state.payments.some(p => p.id === openRow) ? openRow : blankId;
+                    return (
+                      <MovementList income masked={masked} emptyText="Nenhum pagamento registrado neste mês."
+                        items={sortByDateDesc(state.payments).map(p => {
+                          const owner = activeProfiles.find(x => x.idx === p.profileIdx) ?? null;
+                          return { id: p.id, date: p.date, title: p.desc, value: Number(p.value) || 0, subtitle: owner ? 'Pago por ' + owner.name : 'Pagamento', owner };
+                        })}
+                        expandedId={expanded} onToggle={toggleRow}
+                        renderEditor={id => {
+                          const pay = state.payments.find(x => x.id === id);
+                          if (!pay) return null;
+                          return (
+                            <RowEditor profileLabel="Quem pagou" description={pay.desc} value={Number(pay.value) || 0} date={pay.date}
+                              category={null} categories={[]} profiles={activeProfiles} profileIdx={pay.profileIdx ?? null}
+                              onChange={(field, v) => handleUpdatePayment(id, (field === 'name' ? 'desc' : field) as keyof PaymentItem, v)}
+                              onDelete={() => { handleDeletePayment(id); setOpenRow(null); }}
+                              onClose={() => setOpenRow(null)} />
+                          );
+                        }} />
+                    );
+                  })()}
                   <div className="bt-total">
                     <span>Total pago</span>
                     <strong className="pos">{fmtMoney(state.payments.reduce((sum, p) => sum + (Number(p.value) || 0), 0), masked)}</strong>
