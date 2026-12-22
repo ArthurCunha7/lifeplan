@@ -2,7 +2,7 @@
 
 .lp-financas {
   --accent2: var(--success);
-  --p0: #3F5A38;
+  --p0: #4350E8;
   --p1: #2F5F7E;
   --p2: #7A4E16;
   --p3: #7A3E5C;
@@ -26,7 +26,7 @@
 }
 
 [data-theme="dark"] .lp-financas {
-  --p0: #A9C29A;
+  --p0: #7C89FF;
   --p1: #8FB8D4;
   --p2: #EBB872;
   --p3: #D49BB9;
@@ -1252,11 +1252,11 @@
 
 /* ── Formato comum das tabelas do Balanço ───────────────────────────── */
 .lp-financas .bt-band { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px; min-height: 36px; font-size: 12px; font-weight: 700; }
-.lp-financas .bt-band.pos { background: #EEF1E6; color: #2F4A2C; }
-.lp-financas .bt-band.neg { background: #F6EBDA; color: #9A5B1A; }
+.lp-financas .bt-band.pos { background: var(--success-soft); color: var(--success); }
+.lp-financas .bt-band.neg { background: var(--warning-soft); color: var(--warning); }
 .lp-financas .bt-band.neutral { background: var(--surface2); color: var(--muted); }
-:root[data-theme="dark"] .lp-financas .bt-band.pos { background: rgba(120,170,110,.14); color: var(--accent); }
-:root[data-theme="dark"] .lp-financas .bt-band.neg { background: rgba(214,150,70,.14); color: var(--warning); }
+:root[data-theme="dark"] .lp-financas .bt-band.pos { background: var(--success-soft); color: var(--success); }
+:root[data-theme="dark"] .lp-financas .bt-band.neg { background: var(--warning-soft); color: var(--warning); }
 .lp-financas .bt-list { display: flex; flex-direction: column; }
 .lp-financas .bt-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; min-height: 56px; border-bottom: 1px solid var(--border2, var(--border)); }
 .lp-financas .bt-main { flex: 1; min-width: 0; }
@@ -1316,3 +1316,85 @@
 .lp-financas.lp-glass nav#nav { background: var(--surface2); border: 1px solid var(--border); }
 .lp-financas.lp-glass nav#nav button.active { background: var(--accent-soft); color: var(--accent-dark); box-shadow: none; font-weight: 700; }
 :root[data-theme="dark"] .lp-financas.lp-glass .bt-band.neg { background: rgba(255,176,143,.14); color: var(--warning); }
+
+/* Celular: cada lançamento vira um cartão (valor sempre visível, sem rolar de lado) */
+@media (max-width: 640px) {
+  .lp-financas table.fin-cards, .lp-financas table.fin-cards tbody { display: block; width: 100%; }
+  .lp-financas table.fin-cards thead { display: none; }
+  .lp-financas table.fin-cards tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) 128px; column-gap: 10px; row-gap: 8px;
+    padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center;
+  }
+  .lp-financas table.fin-cards td { display: block; padding: 0 !important; min-width: 0; text-align: left !important; }
+  .lp-financas table.fin-cards td input, .lp-financas table.fin-cards td select { min-height: 44px; }
+  /* Fatura: data, descrição, parcela, valor, categoria, perfil, remover */
+  .fin-cards--fatura td:nth-child(2) { grid-column: 1; grid-row: 1; }
+  .fin-cards--fatura td:nth-child(4) { grid-column: 2; grid-row: 1; }
+  .fin-cards--fatura td:nth-child(1) { grid-column: 1; grid-row: 2; }
+  .fin-cards--fatura td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .fin-cards--fatura td:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
+  .fin-cards--fatura td:nth-child(6) { grid-column: 1 / -1; grid-row: 4; }
+  .fin-cards--fatura td:nth-child(7) { grid-column: 1 / -1; grid-row: 5; text-align: right !important; }
+  /* Pix: data, descrição, valor, categoria, perfil, remover */
+  .fin-cards--pix td:nth-child(2) { grid-column: 1; grid-row: 1; }
+  .fin-cards--pix td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .fin-cards--pix td:nth-child(1) { grid-column: 1 / -1; grid-row: 2; }
+  .fin-cards--pix td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+  .fin-cards--pix td:nth-child(5) { grid-column: 1 / -1; grid-row: 4; }
+  .fin-cards--pix td:nth-child(6) { grid-column: 1 / -1; grid-row: 5; text-align: right !important; }
+}
+
+/* ══ Estilo "app de banco": fundo escuro profundo, cartões marinho, valores grandes ══
+ * Escopo: só Finanças. Substitui o vidro: cartões opacos e bem arredondados. */
+.lp-financas {
+  --blur: none; --shadow-glass: none;
+  --bg: #F3F4FB; --surface: #FFFFFF; --surface2: #ECEEF9; --surface3: #E1E4F4;
+  --border: rgba(40, 50, 110, .12); --border2: rgba(40, 50, 110, .08); --track: rgba(40, 50, 110, .12);
+  --accent: #4350E8; --accent-dark: #3340C8; --accent-fill: #4350E8; --accent-soft: rgba(67, 80, 232, .10); --on-accent: #fff;
+  background: var(--bg) !important;
+}
+:root[data-theme="dark"] .lp-financas {
+  --bg: #05070E; --surface: #0E1124; --surface2: #171B34; --surface3: #20264A;
+  --border: rgba(130, 140, 215, .16); --border2: rgba(130, 140, 215, .10); --track: rgba(130, 140, 215, .2);
+  --text: #FFFFFF; --text-2: #E6E8F6; --muted: #9BA3C7;
+  --accent: #7C89FF; --accent-dark: #AAB4FF; --accent-fill: #4350E8; --accent-soft: rgba(67, 80, 232, .24); --on-accent: #fff;
+  --success: #4FD8A0; --warning: #FF9A7A;
+  background: radial-gradient(640px 320px at 85% -4%, rgba(67, 80, 232, .30), transparent 70%), #05070E !important;
+}
+html:root body:has(.lp-financas) { background: #F3F4FB; }
+html:root[data-theme="dark"] body:has(.lp-financas) { background: #05070E; }
+
+.lp-financas.lp-glass header { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: none; }
+.lp-financas.lp-glass .card, .lp-financas.lp-glass .profile-card, .lp-financas.lp-glass .profile-card-extrato { border-radius: 28px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lp-financas.lp-glass .bal-chip { border-radius: 20px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lp-financas .btn-primary { border-radius: 999px; }
+
+/* abas em texto, a ativa sublinhada na cor de destaque */
+.lp-financas.lp-glass nav#nav { background: transparent; border: none; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; gap: 4px; }
+.lp-financas.lp-glass nav#nav button { background: transparent; border-radius: 0; font-size: 17px; color: var(--muted); box-shadow: inset 0 -3px 0 transparent; }
+.lp-financas.lp-glass nav#nav button.active { background: transparent; color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* valores grandes: centavos em sobrescrito */
+.lp-financas .money-big { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.lp-financas .money-big sup { font-size: .5em; font-weight: 700; vertical-align: top; position: relative; top: .05em; margin-left: 2px; letter-spacing: 0; }
+.lp-financas .card-total { font-size: 22px; font-weight: 700; color: var(--text); }
+.lp-financas .bal-hero-val { font-weight: 700; letter-spacing: -.02em; }
+
+/* lista de movimentações */
+.lp-financas .mv-toolbar { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
+.lp-financas .mv-list { display: flex; flex-direction: column; gap: 6px; }
+.lp-financas .mv-day { margin: 14px 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--muted); }
+.lp-financas .mv-row { display: flex; align-items: center; gap: 14px; padding: 10px 0; min-height: 64px; }
+.lp-financas .mv-avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 700; background: #000; border: 2px solid var(--border); }
+:root:not([data-theme="dark"]) .lp-financas .mv-avatar { background: var(--surface2); }
+.lp-financas .mv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lp-financas .mv-title { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-financas .mv-sub { font-size: 15px; line-height: 20px; color: var(--muted); }
+.lp-financas .mv-amount { flex: none; font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.lp-financas .mv-empty { padding: 24px 0; text-align: center; color: var(--muted); font-size: 15px; }
+
+/* barra inferior combinando com o app */
+html:root[data-theme="dark"] body:has(.lp-financas) .lp-nav { background: #0B0E1E; border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; --accent: #7C89FF; --accent-soft: rgba(67, 80, 232, .24); }
+.lp-financas .btn-primary { background: var(--accent-fill); color: #fff; border-color: transparent; }
+.lp-financas .money-big { white-space: nowrap; }
+html:root body:has(.lp-financas) .lp-nav { --accent: #4350E8; --accent-soft: rgba(67, 80, 232, .12); }

@@ -45,8 +45,7 @@ import {
   ProfileChips,
   fmtMoney,
   formatDateBR,
-  catIconName,
-} from './FinanceIcons';
+  catIconName, MoneyBig } from './FinanceIcons';
 import {
   FamilyChoiceCard,
   FamilySummaryCard,
@@ -60,6 +59,7 @@ import { alertDialog, confirmDialog } from '../dialog';
 import { supabase } from '../supabaseClient';
 import { printFinanceReport } from './financeReport';
 import { ResumoTab } from './ResumoTab';
+import { MovementList } from './Movements';
 import { BalancoTab } from './BalancoTab';
 
 export interface FinanceAppProps {
@@ -74,6 +74,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   const [cloudStatus, setCloudStatus] = useState<string>('Carregando...');
   const [openFaturas, setOpenFaturas] = useState<Record<string, boolean>>({});
   const [pixOpen, setPixOpen] = useState(false);
+  const [editing, setEditing] = useState<Record<string, boolean>>({});
   const [payOpen, setPayOpen] = useState(false);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
 
@@ -582,7 +583,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                       onChange={e => handleRenameFaturaInline(fatura.id, e.target.value)}
                     />
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                      <div className="card-total">{fmtMoney(totalFatura, masked)}</div>
+                      <div className="card-total"><MoneyBig value={totalFatura} masked={masked} /></div>
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
@@ -623,8 +624,22 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                       Nenhuma compra adicionada nesta fatura.
                     </div>
                   ) : (
+                    <>
+                    {(() => {
+                      const blank = fatura.rows.some(r => !String(r.name || '').trim() && !(Number(r.value) || 0));
+                      const edit = !ro && (editing[fatura.id] === true || blank);
+                      return (<>
+                        {!ro && (
+                          <div className="mv-toolbar">
+                            <button type="button" className="btn btn-ghost btn-sm" disabled={blank && !editing[fatura.id]}
+                              onClick={() => setEditing(prev => ({ ...prev, [fatura.id]: !edit }))}>
+                              {edit ? 'Concluir edição' : 'Editar lançamentos'}
+                            </button>
+                          </div>
+                        )}
+                        {edit ? (
                     <div style={{ overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                      <table className="fin-cards fin-cards--fatura" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                         <thead>
                           <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                             <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
@@ -712,6 +727,14 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                         </tbody>
                       </table>
                     </div>
+                        ) : (
+                          <MovementList masked={masked} emptyText="Nenhuma compra adicionada nesta fatura."
+                            items={sortByDateDesc(fatura.rows).map(r => ({ id: r.id, date: r.date, title: r.name, value: Number(r.value) || 0,
+                              subtitle: r.category || (r.parcelas && r.parcelas !== '1/1' ? 'Parcela ' + r.parcelas : 'Compra') }))} />
+                        )}
+                      </>);
+                    })()}
+                    </>
                   )}
 
                   </div>
@@ -749,10 +772,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Total Pix</div>
                   <div style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--accent)' }}>
-                    {fmtMoney(
-                      state.pixRows.reduce((sum, r) => sum + (Number(r.value) || 0), 0),
-                      masked
-                    )}
+                    <MoneyBig value={state.pixRows.reduce((sum, r) => sum + (Number(r.value) || 0), 0)} masked={masked} />
                   </div>
                 </div>
                 <button
@@ -781,8 +801,20 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                   Nenhum gasto em Pix registrado.
                 </div>
               ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                  <>
+                {(() => {
+                  const blank = state.pixRows.some(r => !String(r.desc || '').trim() && !(Number(r.value) || 0));
+                  const edit = editing.pix === true || blank;
+                  return (<>
+                    <div className="mv-toolbar">
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={blank && !editing.pix}
+                        onClick={() => setEditing(prev => ({ ...prev, pix: !edit }))}>
+                        {edit ? 'Concluir edição' : 'Editar lançamentos'}
+                      </button>
+                    </div>
+                    {edit ? (
+              <div style={{ overflowX: 'auto' }}>
+                  <table className="fin-cards fin-cards--pix" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
                         <th style={{ padding: '8px 6px', width: 110 }}>Data</th>
@@ -860,6 +892,13 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                     </tbody>
                   </table>
                 </div>
+                    ) : (
+                      <MovementList masked={masked} emptyText="Nenhum gasto em Pix registrado."
+                        items={sortByDateDesc(state.pixRows).map(r => ({ id: r.id, date: r.date, title: r.desc, value: Number(r.value) || 0, subtitle: r.category || 'Pix' }))} />
+                    )}
+                  </>);
+                })()}
+                </>
               )}
 
               </>)}

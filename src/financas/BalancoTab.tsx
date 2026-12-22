@@ -14,6 +14,7 @@ import {
   ProfileChips,
   catIconName,
   fmtMoney,
+  MoneyBig,
   formatDateBR,
   getProfileColor,
   tableIconName,
@@ -742,7 +743,7 @@ export function BalancoTab({ state, persist, masked, profiles }: BalancoTabProps
             <span>Sobra prevista em {nextMonth}</span>
             <span className={`bal-badge${neg ? ' warn' : ''}`}>{neg ? 'Atenção' : 'No azul'}</span>
           </div>
-          <div className={`bal-hero-val${neg ? ' neg' : ''}`}>{neg ? '−' : ''}{money(Math.abs(sobra))}</div>
+          <div className={`bal-hero-val${neg ? ' neg' : ''}`}>{neg ? '−' : ''}<MoneyBig value={Math.abs(sobra)} masked={masked} /></div>
           <div className="bt-hero-chips">
             <div className="bal-chip"><div className="bal-chip-label">Entradas previstas</div><div className="bal-chip-val positive">{money(totE)}</div></div>
             <div className="bal-chip"><div className="bal-chip-label">Saídas previstas</div><div className="bal-chip-val">{money(totS)}</div></div>
@@ -891,7 +892,7 @@ export function BalancoTab({ state, persist, masked, profiles }: BalancoTabProps
         </div>
         <div className={`bal-hero-val${neg ? ' neg' : ''}`}>
           {neg ? '−' : ''}
-          {money(Math.abs(saldoFinal))}
+          <MoneyBig value={Math.abs(saldoFinal)} masked={masked} />
         </div>
         <div className="bal-hero-sub">
           {planTables.length > 0 && faltaPlanejado > 0

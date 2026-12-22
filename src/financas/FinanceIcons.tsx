@@ -627,3 +627,16 @@ export function ReceiptModal({
     </div>
   );
 }
+
+/** Valor grande com os centavos em sobrescrito (ex.: R$ 4.442⁴⁶). Respeita o modo oculto. */
+export function MoneyBig({ value, masked }: { value: number | string | null | undefined; masked: boolean }) {
+  if (masked) return <span className="money-big">R$ ••••</span>;
+  const txt = fmtRaw(value);
+  const i = txt.lastIndexOf(',');
+  return (
+    <span className="money-big" aria-label={txt}>
+      <span aria-hidden="true">{txt.slice(0, i)}</span>
+      <sup aria-hidden="true">{txt.slice(i + 1)}</sup>
+    </span>
+  );
+}
