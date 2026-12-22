@@ -1297,3 +1297,22 @@
 /* ── Ações rápidas no topo da aba Faturas ─────────────────────────────── */
 .lp-financas .card-add .btn { width: 100%; min-height: 44px; justify-content: center; gap: 6px; }
 .lp-financas .card-add--flush { padding: 12px 16px; border-top: 1px solid var(--border); }
+
+/* ── Estilo Vidro (tokens vêm de .lp-glass em lifeplan-theme.css) ───────── */
+.lp-financas.lp-glass header {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+.lp-financas.lp-glass .card,
+.lp-financas.lp-glass .profile-card,
+.lp-financas.lp-glass .profile-card-extrato,
+.lp-financas.lp-glass .bal-chip {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-glass);
+  border-radius: 22px;
+}
+.lp-financas.lp-glass .bal-chip { border-radius: 18px; }
+.lp-financas.lp-glass nav#nav { background: var(--surface2); border: 1px solid var(--border); }
+.lp-financas.lp-glass nav#nav button.active { background: var(--accent-soft); color: var(--accent-dark); box-shadow: none; font-weight: 700; }
+:root[data-theme="dark"] .lp-financas.lp-glass .bt-band.neg { background: rgba(255,176,143,.14); color: var(--warning); }

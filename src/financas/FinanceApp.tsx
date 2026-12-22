@@ -525,7 +525,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
   }, [state, searchQuery]);
 
   return (
-    <div className={`lp-financas ${masked ? 'cf-mask' : ''}`}>
+    <div className={`lp-financas lp-glass ${masked ? 'cf-mask' : ''}`}>
       <div className="container" style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 12px' }}>
         {/* Cabeçalho fixo: título, ações e abas (como no Finanças antigo) */}
         <header>

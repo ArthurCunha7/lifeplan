@@ -8,7 +8,7 @@ import { fetchBodyWeights, saveWeight } from './weightData';
 import { analisarPesoMensal, fmtDeltaKg, fmtKg, janelaInsightInicio, parsePesoKg, type PesoRegistro } from './weightInsights';
 
 const HIDE_KEY = 'lifeplan_hide_weight';
-const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 };
+const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 22, backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', boxShadow: 'var(--shadow-glass)', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 };
 const sub: CSSProperties = { fontSize: 14, lineHeight: '18px', color: 'var(--muted)' };
 
 const lerOculto = (): boolean => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } };

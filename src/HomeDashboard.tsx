@@ -522,11 +522,11 @@ export function BudgetChartPreview({ userId }: { userId: string | null }) {
   const maxVal = Math.max(1, ...rows.map(r => Math.max(r.valor, r.gasto)));
   const chartH = 110;
   return (
-    <div style={{ border: `1px solid ${T.line}`, borderRadius: 20, overflow: 'hidden', background: T.card }}>
+    <div style={{ border: `1px solid ${T.line}`, borderRadius: 22, overflow: 'hidden', background: T.card, backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', boxShadow: 'var(--shadow-glass)' }}>
       <div style={{ padding: '16px 16px 0' }}>
         <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 20, lineHeight: '26px', color: T.ink }}>Orçamento do mês</h2>
       </div>
-      <div style={{ padding: '16px 12px', background: T.card, overflowX: 'auto' }}>
+      <div style={{ padding: '16px 12px', overflowX: 'auto' }}>
         <div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', minWidth: 'min-content' }}>
           {rows.map((r, i) => {
             const expH = Math.round(r.valor / maxVal * chartH);
@@ -707,6 +707,17 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
           ? { title: habitsToday.total - habitsToday.done === 1 ? 'Falta 1 hábito hoje' : `Faltam ${habitsToday.total - habitsToday.done} hábitos hoje`, sub: 'Um toque para registrar como foi o seu dia.', cta: 'Ver hábitos de hoje', onClick: () => onNavigate('habitos') }
           : { title: 'Tudo em dia por hoje', sub: 'Que tal registrar um gasto antes de encerrar o dia?', cta: 'Lançar um gasto', onClick: () => onNavigate('financas') };
 
+  const isWorkoutPrimary = !!planPreview && !restDay && !workoutDoneToday;
+  const weekDays = (() => {
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const mondayOffset = base.getDay() === 0 ? 6 : base.getDay() - 1;
+    return ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((label, i) => {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - mondayOffset + i);
+      return { label, done: !!workoutLog[localDateKey(d)], today: i === mondayOffset };
+    });
+  })();
+  const weekDone = weekDays.filter(d => d.done).length;
+
   const wxOk = !weather.loading && !weather.error;
   const wxLines: string[] = [];
   if (wxOk) {
@@ -717,7 +728,7 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
   }
   const wxIcon = weather.rain?.active ? 'cloudRain' : (!weather.isDay ? 'moon' : 'sun');
 
-  const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20 };
+  const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 22, backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', boxShadow: 'var(--shadow-glass)' };
   const bubble: CSSProperties = { width: 44, height: 44, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 };
   const rowBtn: CSSProperties = { display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 0, minHeight: 68, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' };
   const rowTitle: CSSProperties = { fontSize: 16, lineHeight: '20px', fontWeight: 600, color: 'var(--text)' };
@@ -748,7 +759,7 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
   ] : [];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-body)', paddingBottom: 110 }}>
+    <div className="lp-glass" style={{ minHeight: '100vh', color: 'var(--text)', fontFamily: 'var(--font-body)', paddingBottom: 110 }}>
       <div className="lp-home">
 
         <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 20, minHeight: 44 }}>
@@ -762,32 +773,60 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
           </div>
         </header>
 
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '0 4px' }}>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 4px' }}>
           <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', color: 'var(--muted)' }}>{dateLabel}</p>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'clamp(28px, 7.5vw, 36px)', lineHeight: 1.15, letterSpacing: '-0.015em' }}>{greet}{firstName ? `, ${firstName}` : ''}.</h1>
-          <p style={{ margin: '2px 0 0', fontSize: 16, lineHeight: '22px', color: 'var(--text-2)' }}>{pendingText}</p>
-        </section>
-
-        {!weather.hidden && (weather.loading || weather.error || wxOk) && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start', maxWidth: '100%', padding: '10px 14px', border: '1px solid var(--border)', borderRadius: 20, color: 'var(--text-2)', fontSize: 14, lineHeight: '20px' }}>
-            {weather.loading ? <span>Buscando o clima…</span> : weather.error ? (
-              <>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="cloud" size={18} style={{ color: 'var(--accent)' }} />{weather.error}</span>
-                <span style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                  <button onClick={weather.retry} style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: 'none', background: 'var(--accent-soft)', color: 'var(--accent)', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Tentar de novo</button>
-                  <button onClick={weather.hide} style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--muted)', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Ocultar</button>
-                </span>
-              </>
-            ) : (
-              <>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, color: 'var(--text)' }}>
-                  <Icon name={wxIcon} size={18} />{weather.city}, <span className="lp-num">{weather.temp}°</span>
-                </span>
-                {wxLines.map((l, i) => <span key={i}>{l}</span>)}
-              </>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'clamp(28px, 8.6vw, 36px)', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+            {greet}{firstName ? `, ${firstName}` : ''}.{' '}
+            <span style={{ color: 'var(--accent)' }}>{pendingText}</span>
+          </h1>
+            {!weather.hidden && (weather.loading || weather.error || wxOk) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignSelf: 'flex-start', maxWidth: '100%', padding: '10px 14px', border: '1px solid var(--border)', borderRadius: 22, background: 'var(--surface)', backdropFilter: 'var(--blur)', WebkitBackdropFilter: 'var(--blur)', color: 'var(--text-2)', fontSize: 14, lineHeight: '20px' }}>
+                {weather.loading ? <span>Buscando o clima…</span> : weather.error ? (
+                  <>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="cloud" size={18} style={{ color: 'var(--accent)' }} />{weather.error}</span>
+                    <span style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                      <button onClick={weather.retry} style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: 'none', background: 'var(--accent-soft)', color: 'var(--accent)', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Tentar de novo</button>
+                      <button onClick={weather.hide} style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--muted)', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Ocultar</button>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, color: 'var(--text)' }}>
+                      <Icon name={wxIcon} size={18} />{weather.city}, <span className="lp-num">{weather.temp}°</span>
+                    </span>
+                    {wxLines.map((l, i) => <span key={i}>{l}</span>)}
+                  </>
+                )}
+              </div>
             )}
+
+          <div className="lp-hero" aria-label="Próximo passo">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <h2 style={{ ...eyebrow, margin: 0 }}>Próximo passo</h2>
+              {isWorkoutPrimary && weeklyGoal ? (
+                <span className="lp-num" style={{ fontSize: 12, lineHeight: '16px', fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: 'var(--accent-soft)', color: 'var(--accent-dark)' }}>{weekDone} de {weeklyGoal} treinos</span>
+              ) : null}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 24, lineHeight: '30px', letterSpacing: '-0.01em', color: 'var(--text)' }}>{primary.title}</p>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: '21px', color: 'var(--text-2)' }}>{primary.sub}</p>
+            </div>
+            {isWorkoutPrimary && (
+              <div className="lp-hero__days" role="img" aria-label={`Treinos da semana: ${weekDone} feitos`}>
+                {weekDays.map(d => (
+                  <div key={d.label} className="lp-hero__day" aria-current={d.today ? 'date' : undefined}>
+                    <span className="lp-hero__dot" data-done={d.done} />
+                    <span>{d.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button onClick={primary.onClick}
+              style={{ minHeight: 52, width: '100%', border: 'none', borderRadius: 16, background: 'var(--accent)', color: 'var(--on-accent)', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
+              {primary.cta}
+            </button>
           </div>
-        )}
+        </section>
 
         <section>
           <h2 style={eyebrow}>Sua consulta de hoje</h2>
