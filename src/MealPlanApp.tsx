@@ -7,6 +7,7 @@ import { registerPlanDataField, requestPlanDataSave } from './planDataQueue';
 import { TACO_MAP, searchTACO, computeFoodMetrics, type FoodMetrics } from './tacoDb';
 import { WorkoutModal, WorkoutProfilesPage, type WorkoutSelectionOption } from './WorkoutProfilesPage';
 import { S } from './styles';
+import { WorkoutDay } from './WorkoutDay';
 import type { MealFoodItem, MealPlanDay, ShoppingItem, TacoFood, WorkoutProfile } from './types';
 
 // ── FOOD SEARCH MODAL ─────────────────────────────────────────────────────────
@@ -264,6 +265,14 @@ export interface MealPlanAppProps {
 }
 
 // ── MEAL PLAN APP ─────────────────────────────────────────────────────────────
+// Data (AAAA-MM-DD) do dia da semana escolhido (segunda = 0) na semana atual.
+function weekdayDateKey(dayIdx: number): string {
+  const hoje = new Date();
+  const seg = (hoje.getDay() + 6) % 7;
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - seg + dayIdx);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function MealPlanApp({ onLogout, userId, onOpenProfile, onHome, initialTab }: MealPlanAppProps) {
   const [plan, setPlan] = useState<MealPlanDay[] | null>(null);
   const [tab, setTab] = useState<MealPlanTab>(initialTab || 'plan');
@@ -596,7 +605,10 @@ export function MealPlanApp({ onLogout, userId, onOpenProfile, onHome, initialTa
               <button onClick={() => setShowWorkout(true)} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted2)', padding: '8px 12px', minHeight: 40, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Treino</button>
               <button onClick={() => setShowMealCount(true)} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted2)', padding: '8px 12px', minHeight: 40, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Refeições</button>
             </div>
-            {day.exercises && (day.type === 'rest' || workoutProfiles.some(p => p.typeLabel === day.typeLabel)) && <div style={{ fontSize: 14, color: 'var(--muted2)', marginTop: 6, lineHeight: 1.7, whiteSpace: 'pre-line' }}>{day.exercises.replace(/·/g, '\n')}</div>}
+            {day.exercises && day.type === 'rest' && <div style={{ fontSize: 14, color: 'var(--muted2)', marginTop: 6, lineHeight: 1.7, whiteSpace: 'pre-line' }}>{day.exercises.replace(/·/g, '\n')}</div>}
+            {day.exercises && day.type !== 'rest' && workoutProfiles.some(p => p.typeLabel === day.typeLabel) && (
+              <WorkoutDay userId={userId} dateKey={weekdayDateKey(dayIdx)} exercises={day.exercises} />
+            )}
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 20, fontWeight: 900, color: tc }}>{dayTotals.kcal}</div>
