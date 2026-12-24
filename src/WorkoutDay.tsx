@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { lerExercicios } from './workoutFormat';
 import { fetchUserPlanData } from './supabaseClient';
 import { registerPlanDataField, requestPlanDataSave } from './planDataQueue';
+import { mesclar, type ProgressStore } from './workoutProgress';
+import { ExerciseProgressSheet, ProgressScreen } from './ProgressCharts';
 
 export interface SetEntry { kg: string; reps: string; done: boolean }
 /** data (AAAA-MM-DD) → exercício → séries */
@@ -77,6 +79,10 @@ export function WorkoutDay({ userId, dateKey, exercises }: { userId?: string | n
   const { itens, notas } = useMemo(() => parseTreino(exercises), [exercises]);
   const [sets, setSets] = useState<WorkoutSets>({});
   const [loaded, setLoaded] = useState(!userId);
+  const [progress, setProgress] = useState<ProgressStore>({});
+  const [evo, setEvo] = useState<{ key: string; tela?: boolean } | null>(null);
+  const progressRef = useRef(progress);
+  progressRef.current = progress;
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const [focus, setFocus] = useState(false);
   const [restEnd, setRestEnd] = useState<number | null>(null);
@@ -87,7 +93,7 @@ export function WorkoutDay({ userId, dateKey, exercises }: { userId?: string | n
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    fetchUserPlanData(userId).then(pd => { if (alive) setSets((pd as { workoutSets?: WorkoutSets } | null)?.workoutSets || {}); })
+    fetchUserPlanData(userId).then(pd => { if (alive) { const d = pd as { workoutSets?: WorkoutSets; workoutProgress?: ProgressStore } | null; setSets(d?.workoutSets || {}); setProgress(d?.workoutProgress || {}); } })
       .catch(() => {}).finally(() => { if (alive) setLoaded(true); });
     return () => { alive = false; };
   }, [userId]);
@@ -98,6 +104,12 @@ export function WorkoutDay({ userId, dateKey, exercises }: { userId?: string | n
       const datas = Object.keys(setsRef.current).sort().slice(-90); // guarda só os últimos 90 dias
       return Object.fromEntries(datas.map(d => [d, setsRef.current[d]]));
     });
+  }, [userId, loaded]);
+
+  // resumo por exercício e dia, sem limite de tempo (alimenta os gráficos de progressão)
+  useEffect(() => {
+    if (!userId || !loaded) return;
+    return registerPlanDataField('workoutProgress', () => mesclar(progressRef.current, setsRef.current));
   }, [userId, loaded]);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -206,7 +218,10 @@ export function WorkoutDay({ userId, dateKey, exercises }: { userId?: string | n
             </button>
             {isOpen && (
               <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>{last ? `Última vez: ${last.texto}` : 'Sem registro anterior deste exercício'}</span>
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 13, color: 'var(--muted)' }}>{last ? `Última vez: ${last.texto}` : 'Sem registro anterior deste exercício'}</span>
+                  {userId && <button onClick={() => setEvo({ key: it.key })} style={{ minHeight: 44, border: 'none', background: 'none', color: 'var(--accent)', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', padding: '0 4px', flex: 'none' }}>Ver evolução</button>}
+                </span>
                 {arr.map((s, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ flex: 'none', width: 58, fontSize: 14, fontWeight: 700, color: 'var(--muted)', whiteSpace: 'nowrap' }}>Série {i + 1}</span>
@@ -235,6 +250,9 @@ export function WorkoutDay({ userId, dateKey, exercises }: { userId?: string | n
       ))}
 
       {!focus && restBar}
+
+      {evo && !evo.tela && <ExerciseProgressSheet userId={userId} exKey={evo.key} onClose={() => setEvo(null)} onCompare={k => setEvo({ key: k, tela: true })} />}
+      {evo?.tela && <ProgressScreen userId={userId} inicial={evo.key} onClose={() => setEvo(null)} />}
 
       {focus && (
         <FocusMode itens={itens} entries={entries} sets={sets} dateKey={dateKey}

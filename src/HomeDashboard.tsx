@@ -6,6 +6,7 @@ import { NotificationBell } from './Notifications';
 import { ThemeToggleButton } from './ThemeToggle';
 import { resumoSemanal } from './weeklySummary';
 import { WeightSection } from './peso/WeightSection';
+import { ProgressHomeCard } from './ProgressCharts';
 import { cruzarSaudeDinheiro, type CruzamentoSaudeDinheiro } from './crossInsights';
 import { supabase, fetchUserPlanData, extractPlanDays } from './supabaseClient';
 import { readScopedLocal, registerPlanDataField, requestPlanDataSave } from './planDataQueue';
@@ -895,6 +896,8 @@ export function HomeDashboard({ userId, onNavigate, onOpenProfile }: HomeDashboa
         </section>
 
         <WeightSection userId={userId} onOpenBody={() => { try { sessionStorage.setItem('lifeplan_habits_panel', 'body'); } catch { /* sem armazenamento */ } onNavigate('habitos'); }} />
+
+        <ProgressHomeCard userId={userId} />
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
           <div style={{ ...card, position: 'relative' }}>

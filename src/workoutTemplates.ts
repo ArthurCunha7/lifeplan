@@ -2,6 +2,7 @@
 // Cada modelo descreve a SEMANA INTEIRA (segunda a domingo), inclusive os dias de descanso.
 // Os exercícios vão um por linha, no mesmo formato do formulário de treino do app.
 import type { MealPlanDay, WorkoutKind, WorkoutProfile } from './types';
+import { PROGRAMAS } from './workoutPrograms';
 
 export interface DiaModelo {
   tipo: WorkoutKind;
@@ -42,7 +43,9 @@ const forca = (rotulo: string, linhas: string[]): DiaModelo => ({
   exercicios: linhas.join('\n'),
 });
 
+// Os 8 programas do PDF vêm primeiro; os modelos antigos continuam disponíveis abaixo deles.
 export const MODELOS: ModeloTreino[] = [
+  ...PROGRAMAS,
   {
     id: 'abc',
     nome: 'ABC',

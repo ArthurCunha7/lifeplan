@@ -5,6 +5,8 @@ import { montarModelo, type ModeloTreino } from './workoutTemplates';
 import { fetchUserPlanData, extractPlanDays } from './supabaseClient';
 import { registerPlanDataField, requestPlanDataSave } from './planDataQueue';
 import { TACO_MAP, searchTACO, computeFoodMetrics, type FoodMetrics } from './tacoDb';
+import { rotuloBib } from './WorkoutLibrary';
+import type { TreinoBiblioteca } from './workoutLibrary';
 import { WorkoutModal, WorkoutProfilesPage, type WorkoutSelectionOption } from './WorkoutProfilesPage';
 import { S } from './styles';
 import { WorkoutDay } from './WorkoutDay';
@@ -448,6 +450,18 @@ export function MealPlanApp({ onLogout, userId, onOpenProfile, onHome, initialTa
     }
   }
 
+  // ── biblioteca: garante o treino na lista e (opcional) coloca nos dias escolhidos
+  function perfilDaBiblioteca(t: TreinoBiblioteca, prev: WorkoutProfile[]): WorkoutProfile[] {
+    const typeLabel = rotuloBib(t);
+    if (prev.some(p => p.typeLabel === typeLabel)) return prev;
+    return [...prev, { id: 'wp' + Date.now() + t.id, type: 'strength', typeLabel, exercises: t.exercicios, color: 'var(--success)' }];
+  }
+  function libSaveOnly(t: TreinoBiblioteca) { setWorkoutProfiles(prev => perfilDaBiblioteca(t, prev)); }
+  function libAddToPlan(t: TreinoBiblioteca, dias: number[]) {
+    setWorkoutProfiles(prev => perfilDaBiblioteca(t, prev));
+    setPlan(prev => prev ? prev.map((d, i) => dias.includes(i) ? { ...d, type: 'strength', typeLabel: rotuloBib(t), exercises: t.exercicios } : d) : prev);
+  }
+
   function deleteProfile(id: string) {
     setWorkoutProfiles(prev => prev.filter(p => p.id !== id));
   }
@@ -550,6 +564,9 @@ export function MealPlanApp({ onLogout, userId, onOpenProfile, onHome, initialTa
       onSave={saveProfile}
       onDelete={deleteProfile}
       onApplyTemplate={applyTemplate}
+      onLibAddToPlan={libAddToPlan}
+      onLibSaveOnly={libSaveOnly}
+      userId={userId}
       onApplyToDay={(profileId, dayI, isUsing) => {
         if (isUsing) {
           setPlan(prev => prev ? prev.map((d, di) => di === dayI ? { ...d, type: 'rest', typeLabel: 'Descanso', exercises: 'Nenhum treino – foco em sono e recuperação' } : d) : prev);

@@ -335,9 +335,9 @@ html:root[data-theme="dark"] {
 }
 
 /* barra de navegação em vidro quando a tela Início está aberta */
-html:root .lp-nav { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: rgba(255, 255, 255, .72); }
+html:root .lp-nav { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: rgba(255, 255, 255, .92); }
 html:root[data-theme="dark"] .lp-nav {
-  background: rgba(10, 22, 46, .72); border-color: rgba(255, 255, 255, .14);
+  background: rgba(10, 22, 46, .94); border-color: rgba(255, 255, 255, .14);
   --accent: #9DB2FF; --accent-soft: rgba(157, 178, 255, .16); --muted: rgba(228, 236, 255, .78);
 }
 
@@ -355,7 +355,7 @@ html:root[data-theme="dark"] body { background-attachment: scroll; }
 
 /* Telas com fundo sólido herdado passam a mostrar o fundo de vidro */
 [style*="background: var(--bg)"]:not(header), .lp-auth { background: transparent !important; }
-header[style*="background: var(--bg)"] { background: color-mix(in srgb, var(--bg) 72%, transparent) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+header[style*="background: var(--bg)"] { background: color-mix(in srgb, var(--bg) 92%, transparent) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 
 /* Superfícies em vidro (inline e classes) */
 [style*="background: var(--surface)"], .lp-card, .lp-quiet { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }

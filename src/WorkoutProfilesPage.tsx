@@ -6,6 +6,9 @@ import { dividirTitulo, lerExercicios, rotuloSemana, diaDaSemana } from './worko
 import { WORKOUT_TYPES } from './tacoDb';
 import { S } from './styles';
 import type { MealPlanDay, WorkoutKind, WorkoutProfile } from './types';
+import { WorkoutLibrary } from './WorkoutLibrary';
+import { ProgressScreen } from './ProgressCharts';
+import type { TreinoBiblioteca } from './workoutLibrary';
 
 export interface WorkoutSelectionOption {
   type: WorkoutKind;
@@ -231,6 +234,8 @@ export interface WorkoutProfilesPageProps {
   onDelete: (id: string) => void;
   onApplyToDay: (profileId: string, dayIdx: number, isUsing: boolean) => void;
   onApplyTemplate: (modelo: ModeloTreino) => void;
+  onLibAddToPlan: (t: TreinoBiblioteca, dias: number[]) => void;
+  onLibSaveOnly: (t: TreinoBiblioteca) => void;
   onBack?: () => void;
   tab?: string;
   setTab?: (t: 'plan' | 'shop' | 'workout') => void;
@@ -238,6 +243,7 @@ export interface WorkoutProfilesPageProps {
   onOpenProfile?: () => void;
   onLogout?: () => void;
   onHome?: () => void;
+  userId?: string | null;
   workoutGoal: number;
   setWorkoutGoal: (g: number) => void;
 }
@@ -249,19 +255,23 @@ export function WorkoutProfilesPage({
   onDelete,
   onApplyToDay,
   onApplyTemplate,
+  onLibAddToPlan,
+  onLibSaveOnly,
   onOpenProfile,
+  userId,
   workoutGoal,
   setWorkoutGoal,
 }: WorkoutProfilesPageProps) {
   const [editing, setEditing] = useState<WorkoutProfile | null>(null);
   const [showNew, setShowNew] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
+  const [showLib, setShowLib] = useState(false);
+  const [showProg, setShowProg] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const hoje = diaDaSemana();
 
   function usarModelo(m: ModeloTreino) {
-    onApplyTemplate(m); setShowTemplates(false);
+    onApplyTemplate(m);
     const n = treinosDeForca(m);
     setApplied(`Modelo "${m.nome}" aplicado. Seus 7 dias foram atualizados e a meta virou ${n} ${n === 1 ? 'treino' : 'treinos'} por semana.`);
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* sem scroll */ }
@@ -319,14 +329,22 @@ export function WorkoutProfilesPage({
 
   return (
     <div style={S.wrap}>
-      <TopBar title="Ficha de treino" subtitle={rotuloSemana()} onOpenProfile={onOpenProfile}
+      <TopBar title="Meus treinos" subtitle={rotuloSemana()} onOpenProfile={onOpenProfile}
         actions={<div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          {profiles.length > 0 && <button style={{ ...rxGhost, color: 'var(--accent-dark)', borderColor: 'var(--accent)' }} onClick={() => { setShowTemplates(v => !v); setApplied(null); }} aria-expanded={showTemplates}>Modelos</button>}
+          <button style={{ ...rxGhost, color: 'var(--accent-dark)', borderColor: 'var(--accent)' }} onClick={() => { setShowLib(true); setApplied(null); }}>Biblioteca</button>
           <button style={{ ...S.btn('var(--accent)'), padding: '0 14px', fontSize: 14, display: 'flex', alignItems: 'center', gap: 4 }} onClick={() => setShowNew(true)} aria-label="Novo treino"><Icon name="plus" size={18} stroke={2} />Novo</button>
         </div>} />
 
+      {showProg && <ProgressScreen userId={userId} onClose={() => setShowProg(false)} />}
+      {showLib && <WorkoutLibrary profiles={profiles} plan={plan} onClose={() => setShowLib(false)} onApplyTemplate={usarModelo}
+        onAddToPlan={(t, d) => { onLibAddToPlan(t, d); setApplied(`"${t.nome}" colocado em ${d.map(i => DAYS_SHORT[i]).join(', ')}.`); }}
+        onSaveOnly={t => { onLibSaveOnly(t); setApplied(`"${t.nome}" salvo na sua lista de treinos.`); }} />}
       <div style={{ padding: '16px 16px 100px' }}>
         <QuadroSemana plan={plan} profiles={profiles} hoje={hoje} onGo={irPara} />
+
+        <button onClick={() => setShowProg(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 56, marginTop: 12, padding: '0 16px', borderRadius: 16, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
+          <span>Progressão de carga</span><span aria-hidden style={{ color: 'var(--muted)', fontSize: 20 }}>›</span>
+        </button>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 4px 18px' }}>
           <div style={{ minWidth: 0 }}>
@@ -346,14 +364,13 @@ export function WorkoutProfilesPage({
 
         {showNew && <EditForm initial={null} onDone={() => setShowNew(false)} />}
 
-        {showTemplates && profiles.length > 0 && !showNew && <WorkoutTemplates onApply={usarModelo} onClose={() => setShowTemplates(false)} />}
 
         {profiles.length === 0 && !showNew && (
           <div data-testid="treino-vazio" style={{ textAlign: 'center', padding: '12px 0 8px' }}>
             <h2 style={{ ...rxTitulo, fontSize: 22, marginBottom: 8 }}>Nenhum treino criado ainda</h2>
             <div style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 20, lineHeight: 1.5 }}>Comece por um modelo pronto: ele monta a semana inteira e você ajusta o que quiser depois.</div>
-            <WorkoutTemplates onApply={usarModelo} />
-            <div style={{ color: 'var(--muted)', fontSize: 14, margin: '4px 0 12px' }}>ou</div>
+            <button style={{ ...S.btn('var(--accent)'), padding: '12px 28px' }} onClick={() => setShowLib(true)}>Abrir a biblioteca</button>
+            <div style={{ color: 'var(--muted)', fontSize: 14, margin: '12px 0' }}>ou</div>
             <button style={{ ...S.btn('var(--accent)'), padding: '12px 28px' }} onClick={() => setShowNew(true)}>+ Criar do zero</button>
           </div>
         )}
