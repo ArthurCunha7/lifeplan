@@ -435,6 +435,11 @@ export function NumericInput({
       onBlur={() => {
         setFocused(false);
       }}
+      // setas e roda do mouse não alteram o valor; só o que a pessoa digita
+      onKeyDown={e => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+      }}
+      onWheel={e => e.currentTarget.blur()}
     />
   );
 }

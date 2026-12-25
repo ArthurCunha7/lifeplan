@@ -21,12 +21,6 @@ function dayLabel(iso: string): string {
   return `${Number(m[3])} de ${MESES[Number(m[2]) - 1]}${sameYear ? '' : ' de ' + m[1]}`;
 }
 
-function hue(text: string): number {
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 360;
-  return h;
-}
-
 /** Lista de movimentações no estilo de app de banco: agrupada por dia, com avatar, título, subtítulo e valor. */
 export function MovementList({ items, masked, emptyText, expandedId, onToggle, renderEditor, income }: {
   items: MovementItem[]; masked: boolean; emptyText: string;
@@ -50,11 +44,12 @@ export function MovementList({ items, masked, emptyText, expandedId, onToggle, r
           {g.rows.map(r => {
             const title = r.title.trim() || 'Sem descrição';
             const ownerName = r.owner?.name?.trim() || '';
-            const letter = (ownerName || title).charAt(0).toUpperCase();
-            const color = r.owner ? `var(--p${r.owner.idx % 10})` : `hsl(${hue(title)} 85% 78%)`;
+            const semDono = !r.owner;
+            const letter = semDono ? '?' : ownerName.charAt(0).toUpperCase();
+            const color = semDono ? 'var(--warning)' : `var(--p${r.owner!.idx % 10})`;
             const content = (
               <>
-                <span className="mv-avatar" role="img" aria-label={ownerName ? `Gasto de ${ownerName}` : 'Sem perfil'} title={ownerName || undefined} style={{ color }}>
+                <span className={`mv-avatar${semDono ? ' mv-avatar--none' : ''}`} role="img" aria-label={ownerName ? `Gasto de ${ownerName}` : 'Sem perfil'} title={ownerName || undefined} style={{ color }}>
                   {letter}
                 </span>
                 <span className="mv-text">
@@ -125,5 +120,18 @@ export function RowEditor({ profileLabel = 'Perfil', description, value, date, c
         <button type="button" className="mv-done" onClick={onClose}>Concluir</button>
       </div>
     </div>
+  );
+}
+
+/** Aviso em listas fechadas: quantas compras ainda não têm perfil. Toque abre a lista. */
+export function SemPerfilAviso({ n, onOpen }: { n: number; onOpen?: () => void }) {
+  if (n <= 0) return null;
+  const texto = `${n} ${n === 1 ? 'compra sem perfil' : 'compras sem perfil'}`;
+  return (
+    <button type="button" className="sp-aviso" onClick={onOpen} aria-label={`${texto}. Abrir para atribuir`}>
+      <span className="sp-aviso__q" aria-hidden="true">?</span>
+      <span className="sp-aviso__t">{texto}</span>
+      <span className="sp-aviso__a">Ver</span>
+    </button>
   );
 }

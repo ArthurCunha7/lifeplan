@@ -59,7 +59,7 @@ import { alertDialog, confirmDialog } from '../dialog';
 import { supabase } from '../supabaseClient';
 import { printFinanceReport } from './financeReport';
 import { ResumoTab } from './ResumoTab';
-import { MovementList, RowEditor } from './Movements';
+import { MovementList, RowEditor, SemPerfilAviso } from './Movements';
 import { BalancoTab } from './BalancoTab';
 
 export interface FinanceAppProps {
@@ -346,6 +346,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
       category: null,
     };
 
+    setOpenRow(newRow.id); // a linha nova fica aberta mesmo depois da primeira letra
     persistState({
       ...state,
       faturas: state.faturas.map(f => (f.id === faturaId ? { ...f, rows: [...f.rows, newRow] } : f)),
@@ -393,6 +394,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
       profileIdx: null,
       category: null,
     };
+    setOpenRow(newRow.id);
     persistState({
       ...state,
       pixRows: [...state.pixRows, newRow],
@@ -422,6 +424,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
       value: 0,
       profileIdx: null,
     };
+    setOpenRow(newPayment.id);
     persistState({
       ...state,
       payments: [...state.payments, newPayment],
@@ -569,6 +572,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
             {sortFaturasByVencimento(state.faturas).map(fatura => {
               const totalFatura = fatura.rows.reduce((sum, r) => sum + (Number(r.value) || 0), 0);
               const isOpen = openFaturas[fatura.id] === true; // vem recolhida, como antes
+              const semPerfilN = fatura.rows.filter(r => (String(r.name || '').trim() || Number(r.value)) && !activeProfiles.some(p => p.idx === r.profileIdx)).length;
               const ro = fatura.family === true; // gasto lançado por outra pessoa: só leitura
 
               return (
@@ -598,6 +602,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                       {!ro && <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDeleteFatura(fatura.id)}>Remover</button>}
                     </div>
                   </div>
+                  {!isOpen && <SemPerfilAviso n={semPerfilN} onOpen={() => setOpenFaturas(prev => ({ ...prev, [fatura.id]: true }))} />}
 
                   {/* Fechamento e vencimento ficam na própria fatura: o Balanço Mensal puxa daqui */}
                   {!ro && (
@@ -702,6 +707,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
               </div>
 
               {/* Botão dentro do card: já abre a lista para ver o item novo */}
+              {!pixOpen && <SemPerfilAviso n={state.pixRows.filter(r => (String(r.desc || '').trim() || Number(r.value)) && !activeProfiles.some(p => p.idx === r.profileIdx)).length} onOpen={() => setPixOpen(true)} />}
               <div className="card-add" style={{ marginTop: pixOpen ? 0 : 12, marginBottom: pixOpen ? 12 : 0 }}>
                 <button type="button" className="btn btn-primary" onClick={() => { setPixOpen(true); handleAddPixRow(); }}>
                   <FinanceIcon name="plus" size={18} /> Pix / Despesa
@@ -756,6 +762,7 @@ export function FinanceApp({ userId = null, onOpenProfile: _onOpenProfile }: Fin
                       ? 'Nenhum pagamento registrado'
                       : `${state.payments.length} ${state.payments.length === 1 ? 'pagamento' : 'pagamentos'} para abater faturas`}
                   </span>
+                  {!payOpen && (() => { const n = state.payments.filter(p => (String(p.desc || '').trim() || Number(p.value)) && !activeProfiles.some(x => x.idx === p.profileIdx)).length; return n > 0 ? <span className="sp-chip">{n} {n === 1 ? 'pagamento sem perfil' : 'pagamentos sem perfil'}</span> : null; })()}
                 </span>
                 <span className="pay-head-total">
                   <span className="pay-sub">Total pago</span>
