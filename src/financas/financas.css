@@ -2,7 +2,7 @@
 
 .lp-financas {
   --accent2: var(--success);
-  --p0: #4350E8;
+  --p0: #3F5A38;
   --p1: #2F5F7E;
   --p2: #7A4E16;
   --p3: #7A3E5C;
@@ -1321,9 +1321,9 @@
  * Escopo: só Finanças. Substitui o vidro: cartões opacos e bem arredondados. */
 .lp-financas {
   --blur: none; --shadow-glass: none;
-  --bg: #F3F4FB; --surface: #FFFFFF; --surface2: #ECEEF9; --surface3: #E1E4F4;
-  --border: rgba(40, 50, 110, .12); --border2: rgba(40, 50, 110, .08); --track: rgba(40, 50, 110, .12);
-  --accent: #4350E8; --accent-dark: #3340C8; --accent-fill: #4350E8; --accent-soft: rgba(67, 80, 232, .10); --on-accent: #fff;
+  --bg: #F3EEE4; --surface: #FBF9F4; --surface2: #F0EADD; --surface3: #E9E2D3;
+  --border: #E3DACA; --border2: #EEE7D9; --track: #E7E0D1;
+  --accent: #3F5A38; --accent-dark: #2F4A2A; --accent-fill: #5F7A52; --accent-soft: #E4EBDA; --on-accent: #fff;
   background: var(--bg) !important;
 }
 :root[data-theme="dark"] .lp-financas {
@@ -1334,7 +1334,7 @@
   --success: #4FD8A0; --warning: #FF9A7A;
   background: radial-gradient(640px 320px at 85% -4%, rgba(67, 80, 232, .30), transparent 70%), #05070E !important;
 }
-html:root body:has(.lp-financas) { background: #F3F4FB; }
+html:root body:has(.lp-financas) { background: #F3EEE4; }
 html:root[data-theme="dark"] body:has(.lp-financas) { background: #05070E; }
 
 .lp-financas.lp-glass header { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: none; z-index: 100; }
@@ -1369,7 +1369,7 @@ html:root[data-theme="dark"] body:has(.lp-financas) { background: #05070E; }
 html:root[data-theme="dark"] body:has(.lp-financas) .lp-nav { background: #0B0E1E; border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; --accent: #7C89FF; --accent-soft: rgba(67, 80, 232, .24); }
 .lp-financas .btn-primary { background: var(--accent-fill); color: #fff; border-color: transparent; }
 .lp-financas .money-big { white-space: nowrap; }
-html:root body:has(.lp-financas) .lp-nav { --accent: #4350E8; --accent-soft: rgba(67, 80, 232, .12); }
+html:root body:has(.lp-financas) .lp-nav { --accent: #3F5A38; --accent-soft: #E4EBDA; }
 
 /* linha que abre a edição no próprio lugar */
 .lp-financas .mv-row--btn { width: 100%; box-sizing: border-box; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 10px 0; }

@@ -268,38 +268,21 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
  * cards, botões e componentes filhos herdem o visual sem mudar de lógica.
  * Escuro = azul-noite com cristas desfocadas; claro = creme com vidro leitoso. */
 html:root {
+  /* Claro = o tema original (creme + verde-sálvia), agora com superfícies translúcidas e desfoque de vidro.
+   * Só as superfícies de cartão mudam: texto, bordas, destaque e estados são os do tema original. */
   --blur: blur(18px);
-  --font-body: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bg: #EEF0FA;
-  --surface: rgba(255, 255, 255, .7);
-  --surface2: rgba(255, 255, 255, .62);
-  --surface3: rgba(67, 80, 232, .10);
-  --border: rgba(40, 50, 110, .13);
-  --border2: rgba(40, 50, 110, .08);
-  --track: rgba(40, 50, 110, .12);
-  --row-hover: rgba(67, 80, 232, .06);
-  --text: #121833;
-  --text-2: #2B3358;
-  --muted: #566086;
-  --muted2: #566086; --text-muted: #566086; --text-subtle: #566086;
-  --accent: #4350E8;
-  --accent-dark: #3340C8;
-  --accent-fill: #4350E8;
-  --accent-soft: rgba(67, 80, 232, .10);
-  --on-accent: #FFFFFF;
-  --success: #1E7F5C;  --success-soft: rgba(30, 127, 92, .12);
-  --danger:  #C2410C;  --danger-soft:  rgba(194, 65, 12, .10);
-  --warning: #9A5B1A;  --warning-soft: rgba(154, 91, 26, .12);
-  --info:    #3340C8;  --info-soft:    rgba(67, 80, 232, .10);
-  --shadow-glass: 0 8px 28px rgba(40, 50, 110, .08);
+  --surface: rgba(251, 249, 244, .72);   /* #FBF9F4 translúcido */
+  --surface2: rgba(240, 234, 221, .78);  /* #F0EADD */
+  --shadow-glass: 0 8px 28px rgba(30, 42, 33, .08);
   --page-bg:
-    radial-gradient(520px 340px at 88% 0%, rgba(67, 80, 232, .16), transparent 70%),
-    radial-gradient(460px 320px at 0% 22%, rgba(157, 178, 255, .26), transparent 70%),
-    #EEF0FA;
+    radial-gradient(520px 340px at 88% 0%, rgba(95, 122, 82, .16), transparent 70%),
+    radial-gradient(460px 320px at 0% 22%, rgba(176, 196, 150, .30), transparent 70%),
+    #F3EEE4;
 }
 
 html:root[data-theme="dark"] {
+  --font-body: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --bg: #08122A;
   --surface: rgba(10, 22, 46, .62);
   --surface2: rgba(255, 255, 255, .08);
@@ -335,7 +318,7 @@ html:root[data-theme="dark"] {
 }
 
 /* barra de navegação em vidro quando a tela Início está aberta */
-html:root .lp-nav { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: rgba(255, 255, 255, .92); }
+html:root .lp-nav { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); background: rgba(251, 249, 244, .92); }
 html:root[data-theme="dark"] .lp-nav {
   background: rgba(10, 22, 46, .94); border-color: rgba(255, 255, 255, .14);
   --accent: #9DB2FF; --accent-soft: rgba(157, 178, 255, .16); --muted: rgba(228, 236, 255, .78);

@@ -18,7 +18,7 @@ export function setDarkMode(dark: boolean): void {
     }
   } catch { /* ignora */ }
   // Barra de status e de navegação do Android acompanham o tema
-  try { document.getElementById('lp-theme-color')?.setAttribute('content', dark ? '#08122A' : '#EEF0FA'); } catch { /* ignora */ }
+  try { document.getElementById('lp-theme-color')?.setAttribute('content', dark ? '#08122A' : '#F3EEE4'); } catch { /* ignora */ }
   // Avisa qualquer iframe do LifePlan (Finanças/Estudos/Hábitos) que esteja
   // aberto agora, pra ele mudar de tema instantaneamente também.
   document.querySelectorAll('iframe').forEach(f => {
